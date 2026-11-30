@@ -35,6 +35,7 @@ for theme in light dark; do
     adb shell am force-stop "$package"
     for state in file-options view sort filter; do
       adb shell run-as "$package" rm -f "files/atomic-file-options-visual/$state.png" \
+        "files/atomic-file-options-visual/$state-popup.png" \
         "files/atomic-file-options-visual/$state.txt"
     done
     adb shell am instrument -w -e captureAtomicFileOptions true -e class "$test_class" \
@@ -45,6 +46,8 @@ for theme in light dark; do
         adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state.$extension" > "$variant/$state.$extension"
         test -s "$variant/$state.$extension"
       done
+      adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state-popup.png" > "$variant/$state-popup.png"
+      test -s "$variant/$state-popup.png"
       grep -Fxq "fontScale=$scale" "$variant/$state.txt"
       grep -Fxq "widthDp=$1" "$variant/$state.txt"
       ui_mode="$(awk -F= '$1 == "uiMode" {print $2}' "$variant/$state.txt")"
@@ -55,5 +58,7 @@ for theme in light dark; do
         (( (ui_mode & 48) == 16 ))
       fi
     done
+    popup_count="$(sha256sum "$variant/"*-popup.png | cut -d ' ' -f 1 | sort -u | wc -l)"
+    [[ "$popup_count" -eq 4 ]] || { echo "Duplicate popup images in $variant" >&2; exit 1; }
   done
 done
