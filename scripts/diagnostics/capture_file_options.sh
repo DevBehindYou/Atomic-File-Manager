@@ -21,11 +21,23 @@ mkdir -p "$output"
 
 adb shell wm size "$resolution"
 adb shell wm density 320
-if [[ "$viewport" == landscape ]]; then
-  adb shell wm user-rotation lock 1
-fi
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb install -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+if [[ "$viewport" == landscape ]]; then
+  adb shell wm fixed-to-user-rotation enabled
+  adb shell wm user-rotation lock 1
+  rotation_ready=false
+  for attempt in {1..15}; do
+    displays="$(adb shell dumpsys input)"
+    if grep -Eq 'Viewport INTERNAL: displayId=0,.*orientation=1,' <<< "$displays"; then
+      rotation_ready=true
+      break
+    fi
+    sleep 1
+  done
+  [[ "$rotation_ready" == true ]] || { echo "Landscape display rotation never took effect" >&2; exit 1; }
+fi
 
 states=(file-options view sort filter filter-end)
 for theme in light dark; do

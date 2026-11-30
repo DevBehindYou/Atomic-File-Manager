@@ -421,7 +421,7 @@ fun AtomicAppContent(
     }
 
     val configuration = LocalConfiguration.current
-    val isExpanded = configuration.screenWidthDp >= 600
+    val isExpanded = configuration.screenWidthDp >= 760
 
     fun openCategory(category: FileCategory) {
         if (category == FileCategory.OTHER) {

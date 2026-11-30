@@ -37,6 +37,10 @@ class FileOptionsVisualCaptureTest {
         assumeTrue(isEmulator)
 
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("tab_browse").fetchSemanticsNodes().isNotEmpty() }
+        val screenWidth = compose.activity.resources.configuration.screenWidthDp
+        val navigation = if (screenWidth >= 760) "nav_rail" else "bottom_nav_bar"
+        compose.onNodeWithTag(navigation).assertIsDisplayed()
+        compose.onNodeWithTag("tab_settings").assertIsDisplayed()
         compose.onNodeWithTag("tab_browse").performClick()
         compose.onNodeWithTag("browse_options_button").performClick()
         compose.onNodeWithTag("browse_options_popup").assertIsDisplayed()
