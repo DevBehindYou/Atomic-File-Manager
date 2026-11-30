@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [320, 390, 800]
+        viewport: [320, 390, 800, landscape]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -65,12 +65,12 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash scripts/diagnostics/capture_file_options.sh ${{ matrix.width }}
+          script: bash scripts/diagnostics/capture_file_options.sh ${{ matrix.viewport }}
       - name: Upload captures and configuration
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: file-options-${{ matrix.width }}dp-${{ github.run_id }}-${{ github.run_attempt }}
+          name: file-options-${{ matrix.viewport }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/file-options-visual/
           if-no-files-found: ignore
           retention-days: 14
