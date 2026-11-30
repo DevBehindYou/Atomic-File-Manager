@@ -2,7 +2,9 @@ package com.devbehindyou.atomicfilemanager
 
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -39,10 +41,16 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("browse_options_popup").assertIsDisplayed()
         capture("file-options")
 
-        val submenus = listOf("View" to "view", "Sort by" to "sort", "Filter" to "filter")
-        for ((label, id) in submenus) {
+        val submenus =
+            listOf(
+                Triple("View", "view", "Grid"),
+                Triple("Sort by", "sort", "Date ascending"),
+                Triple("Filter", "filter", "Folders only"),
+            )
+        for ((label, id, visibleChoice) in submenus) {
             compose.onNodeWithText(label).performClick()
             compose.onNodeWithContentDescription("Back to file options").assertIsDisplayed()
+            compose.onNodeWithText(visibleChoice).assertIsDisplayed()
             capture(id)
             compose.onNodeWithContentDescription("Back to file options").performClick()
         }
@@ -56,6 +64,15 @@ class FileOptionsVisualCaptureTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val destination = File(instrumentation.targetContext.filesDir, "atomic-file-options-visual")
         check(destination.isDirectory || destination.mkdir())
+        // The Compose capture synchronizes the dialog's rendered frame before the display capture.
+        val popup = compose.onNodeWithTag("browse_options_popup").captureToImage().asAndroidBitmap()
+        try {
+            File(destination, "$name-popup.png").outputStream().use {
+                check(popup.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            popup.recycle()
+        }
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         try {
             File(destination, "$name.png").outputStream().use {
