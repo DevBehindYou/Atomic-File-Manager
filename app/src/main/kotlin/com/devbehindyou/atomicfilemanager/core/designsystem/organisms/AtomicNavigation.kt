@@ -30,13 +30,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicBorder
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicMotion
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSize
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicTypography
 
 /** A top-level destination for the bottom bar or rail. [label] is sentence case. */
 data class AtomicDestination(
@@ -68,13 +71,13 @@ fun AtomicBottomBar(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = BAR_HEIGHT)
-                    .padding(horizontal = AtomicSpacing.s12)
+                    .padding(horizontal = AtomicSpacing.s8)
                     .selectableGroup(),
             horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             destinations.forEach { destination ->
-                DestinationItem(destination, destination.key == selectedKey, Modifier.weight(1f)) {
+                DestinationItem(destination, destination.key == selectedKey, bottomBarLabel, Modifier.weight(1f)) {
                     onSelect(destination)
                 }
             }
@@ -105,7 +108,12 @@ fun AtomicNavRail(
         ) {
             header?.invoke()
             destinations.forEach { destination ->
-                DestinationItem(destination, destination.key == selectedKey, Modifier.fillMaxWidth()) {
+                DestinationItem(
+                    destination,
+                    destination.key == selectedKey,
+                    MaterialTheme.typography.labelMedium,
+                    Modifier.fillMaxWidth(),
+                ) {
                     onSelect(destination)
                 }
             }
@@ -118,6 +126,7 @@ fun AtomicNavRail(
 private fun DestinationItem(
     destination: AtomicDestination,
     selected: Boolean,
+    labelStyle: TextStyle,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -155,13 +164,14 @@ private fun DestinationItem(
         }
         Text(
             text = destination.label,
-            modifier = Modifier.clearAndSetSemantics {},
+            modifier = Modifier.padding(horizontal = AtomicSpacing.s4).clearAndSetSemantics {},
             color = if (selected) colors.accentText else colors.contentSecondary,
-            style = MaterialTheme.typography.labelMedium,
+            style = labelStyle,
             textAlign = TextAlign.Center,
         )
     }
 }
 
+private val bottomBarLabel = AtomicTypography.monoLabel.copy(fontSize = 11.sp)
 private val BAR_HEIGHT = AtomicSpacing.s74 - AtomicSpacing.s2
 private val RAIL_WIDTH = AtomicSpacing.s74 + AtomicSpacing.s22
