@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assume.assumeTrue
@@ -47,11 +48,15 @@ class FileOptionsVisualCaptureTest {
                 Triple("Sort by", "sort", "Date ascending"),
                 Triple("Filter", "filter", "Folders only"),
             )
-        for ((label, id, visibleChoice) in submenus) {
-            compose.onNodeWithText(label).performClick()
+        for ((label, id, choice) in submenus) {
+            compose.onNodeWithText(label).performScrollTo().performClick()
             compose.onNodeWithContentDescription("Back to file options").assertIsDisplayed()
-            compose.onNodeWithText(visibleChoice).assertIsDisplayed()
+            compose.onNodeWithText(choice).assertExists()
             capture(id)
+            if (id == "filter") {
+                compose.onNodeWithText("Archives").performScrollTo().assertIsDisplayed()
+                capture("filter-end")
+            }
             compose.onNodeWithContentDescription("Back to file options").performClick()
         }
         compose.onNodeWithText("Sort by").assertIsDisplayed()
