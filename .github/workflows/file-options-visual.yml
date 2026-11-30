@@ -7,6 +7,7 @@ on:
       - '.github/workflows/file-options-visual.yml'
       - 'scripts/diagnostics/capture_file_options.sh'
       - 'app/src/androidTest/kotlin/com/devbehindyou/atomicfilemanager/FileOptionsVisualCaptureTest.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/organisms/AtomicNavigation.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/AtomicTopDialog.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/BalancedPopupHeader.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/BrowseOptionsButton.kt'
