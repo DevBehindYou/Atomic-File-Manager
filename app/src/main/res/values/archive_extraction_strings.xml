@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_extraction_action">Extract…</string>
+    <string name="archive_extraction_review">Review extraction</string>
+    <string name="archive_extraction_destination">Destination</string>
+    <string name="archive_extraction_keeps_source">The original archive will be kept.</string>
+    <string name="archive_extraction_confirm">Extract here</string>
+    <string name="archive_extraction_cancel">Cancel</string>
+    <string name="archive_extraction_requested">Extraction requested</string>
+    <string name="archive_extraction_source_changed">The archive changed. Reopen it before extracting.</string>
+    <string name="archive_extraction_destination_changed">The destination changed or is no longer writable. Close this review and try again.</string>
+</resources>

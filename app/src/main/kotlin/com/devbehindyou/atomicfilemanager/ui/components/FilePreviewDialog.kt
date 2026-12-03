@@ -420,7 +420,7 @@ private fun TextPreviewContent(
 }
 
 @Composable
-private fun ArchivePreviewContent(
+internal fun ArchivePreviewContent(
     node: FileNode,
     container: AppContainer,
 ) {
@@ -433,6 +433,7 @@ private fun ArchivePreviewContent(
     var openedWith by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var extractQueued by remember { mutableStateOf(false) }
+    var reviewExtraction by remember { mutableStateOf(false) }
 
     LaunchedEffect(node.id, attempt) {
         isLoading = true
@@ -488,26 +489,45 @@ private fun ArchivePreviewContent(
     }
 
     val parent = node.parentId
-    if (openedWith != null && parent != null) {
+    if (parent != null) {
         AtomicButton(
-            if (extractQueued) "Extracting in the background" else "Extract here",
-            onClick = {
-                openedWith?.let { ArchivePasswords.put(node.id, it.toCharArray()) }
-                container.operationQueue.enqueue(
-                    FileOperation(
-                        id = OperationId.random(),
-                        type = OperationType.EXTRACT,
-                        sources = listOf(node.id),
-                        destination = parent,
-                        options = OperationOptions(),
-                        createdAt = System.currentTimeMillis(),
-                    ),
-                )
-                extractQueued = true
-            },
+            stringResource(
+                if (extractQueued) R.string.archive_extraction_requested else R.string.archive_extraction_action,
+            ),
+            onClick = { reviewExtraction = true },
             enabled = !extractQueued,
             modifier = Modifier.fillMaxWidth().padding(horizontal = AtomicSpacing.s16).testTag("archive_extract"),
         )
+        if (reviewExtraction) {
+            ArchiveExtractionReview(
+                source = node,
+                destination = parent,
+                entryCount = entries.size,
+                loadNode = { container.getNodeUseCase(it) },
+                onConfirm = { target ->
+                    openedWith?.toCharArray()?.let { secret ->
+                        try {
+                            ArchivePasswords.put(node.id, secret)
+                        } finally {
+                            secret.fill(' ')
+                        }
+                    }
+                    container.operationQueue.enqueue(
+                        FileOperation(
+                            id = OperationId.random(),
+                            type = OperationType.EXTRACT,
+                            sources = listOf(node.id),
+                            destination = target,
+                            options = OperationOptions(),
+                            createdAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    extractQueued = true
+                    reviewExtraction = false
+                },
+                onDismiss = { reviewExtraction = false },
+            )
+        }
     }
     ArchiveContents(entries)
 }

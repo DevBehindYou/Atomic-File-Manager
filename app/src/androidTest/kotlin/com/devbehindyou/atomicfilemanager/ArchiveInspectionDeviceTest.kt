@@ -1,11 +1,17 @@
 package com.devbehindyou.atomicfilemanager
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
@@ -15,7 +21,12 @@ import com.devbehindyou.atomicfilemanager.domain.model.FileNodeId
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
 import com.devbehindyou.atomicfilemanager.domain.usecase.InspectArchiveUseCase
 import com.devbehindyou.atomicfilemanager.ui.components.ArchiveContents
+import com.devbehindyou.atomicfilemanager.ui.components.ArchivePreviewContent
 import kotlinx.coroutines.runBlocking
+import net.lingala.zip4j.io.outputstream.ZipOutputStream
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.junit.Assert.assertArrayEquals
@@ -96,6 +107,44 @@ class ArchiveInspectionDeviceTest {
         }
     }
 
+    @Test
+    fun encryptedArchiveReviewCanBeCancelledWithoutExtracting() {
+        val app = compose.activity.application as AtomicApp
+        val directory = Files.createTempDirectory(app.cacheDir.toPath(), "archive-review-").toFile()
+        val source = File(directory, "review.zip")
+        val password = "local-test-password"
+        try {
+            writeEncryptedZip(source, password)
+            val original = source.readBytes()
+            val preview = runBlocking { FileSystemBackend(app).getNode(FileNodeId.file(source.absolutePath)) }
+            val node = (preview as FileResult.Success).value
+            compose.setContent {
+                AtomicTheme(darkTheme = true, wallpaperAccent = false) {
+                    Column { ArchivePreviewContent(node, app.container) }
+                }
+            }
+            awaitTag("archive_password")
+            compose.onNodeWithTag("archive_password").performTextInput(password)
+            compose.onNodeWithTag("archive_password_open").performClick()
+            awaitTag("archive_extract")
+            compose.onNodeWithTag("archive_extract").performClick()
+            compose.onNodeWithContentDescription("Review extraction").assertIsDisplayed()
+            awaitEntry(directory.name)
+            compose.onNodeWithContentDescription("Extract here").assertIsEnabled()
+            compose.onNodeWithContentDescription("Cancel").performClick()
+            compose.onNodeWithContentDescription("Review extraction").assertDoesNotExist()
+            assertEquals(setOf(source.name), directory.list()?.toSet())
+            assertArrayEquals(original, source.readBytes())
+        } finally {
+            assertTrue(source.delete() || !source.exists())
+            assertTrue("Unexpected outputs must be retained", directory.delete())
+        }
+    }
+
+    private fun awaitTag(tag: String) {
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     private fun awaitEntry(name: String) {
         compose.waitUntil(10_000) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -113,6 +162,24 @@ class ArchiveInspectionDeviceTest {
                 tar.write(bytes)
                 tar.closeArchiveEntry()
             }
+        }
+    }
+
+    private fun writeEncryptedZip(
+        file: File,
+        password: String,
+    ) {
+        val parameters =
+            ZipParameters().apply {
+                isEncryptFiles = true
+                encryptionMethod = EncryptionMethod.AES
+                aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                fileNameInZip = "fixture.txt"
+            }
+        ZipOutputStream(file.outputStream(), password.toCharArray()).use { zip ->
+            zip.putNextEntry(parameters)
+            zip.write("owned fixture".toByteArray())
+            zip.closeEntry()
         }
     }
 }
