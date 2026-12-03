@@ -14,7 +14,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,7 +41,6 @@ import com.devbehindyou.atomicfilemanager.ui.util.FileUtils
 
 private const val HISTORY_LIMIT = 50
 private const val PERCENT = 100
-private val FAILED_STATES = setOf(OperationJournalState.FAILED, OperationJournalState.PARTIAL)
 
 /**
  * Operations (canvas "Operations"): what is running now, what waits behind it, and a history
@@ -60,6 +61,7 @@ fun OperationsScreen(
     val journalError by queue.journalError.collectAsState()
     val historyFlow = remember(journal) { journal.observeRecent(HISTORY_LIMIT) }
     val history by historyFlow.collectAsState(initial = emptyList())
+    var selectedHistoryId by remember { mutableStateOf<String?>(null) }
     val busyIds = setOfNotNull(active?.operation?.id?.raw) + waiting.map { it.id.raw }
     val past = history.filter { it.id !in busyIds }
 
@@ -122,17 +124,16 @@ fun OperationsScreen(
                 }
             }
             items(past, key = { it.id }) { entry ->
-                val action = OperationText.action(entry.state)
-                val runAgain: () -> Unit = { queue.enqueue(entry.toFileOperation()) }
-                AtomicActivityRow(
-                    title = OperationText.historyTitle(entry),
-                    timestamp = OperationText.historyMeta(entry),
-                    failed = entry.state in FAILED_STATES,
-                    actionLabel = action,
-                    onAction = if (action != null) runAgain else null,
+                OperationHistoryCard(
+                    entry = entry,
+                    onDetails = { selectedHistoryId = entry.id },
+                    onRunAgain = { queue.enqueue(entry.toFileOperation()) },
                 )
             }
         }
+    }
+    past.firstOrNull { it.id == selectedHistoryId }?.let { entry ->
+        OperationHistoryDetails(entry, onDismiss = { selectedHistoryId = null })
     }
 }
 
@@ -204,12 +205,6 @@ internal object OperationText {
             OperationJournalState.PAUSED -> "$what · paused"
             OperationJournalState.QUEUED, OperationJournalState.RUNNING -> what
         }
-    }
-
-    fun historyMeta(entry: OperationJournalEntity): String {
-        val progress = if (entry.itemsTotal > 0) " · ${entry.itemsDone} / ${entry.itemsTotal}" else ""
-        val error = entry.errorMessage?.let { " · $it" }.orEmpty()
-        return FileUtils.formatDate(entry.updatedAt) + progress + error
     }
 
     /** Resume for work a dead process left behind, Retry for failures; finished work has none. */

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_details">Task details</string>
+    <string name="operation_updated">Updated</string>
+    <string name="operation_source_count">Items requested</string>
+    <string name="operation_source">Source</string>
+    <string name="operation_first_source">First source</string>
+    <string name="operation_destination">Destination</string>
+    <string name="operation_items_processed">Items processed</string>
+    <string name="operation_data_processed">Data processed</string>
+    <string name="operation_error">Error</string>
+    <string name="operation_linked_folder">Linked folder</string>
+    <string name="operation_usb_storage">USB storage</string>
+    <string name="operation_network_location">Network location</string>
+    <string name="operation_provider_location">Other storage provider</string>
+</resources>
