@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -124,7 +127,8 @@ class ArchiveInspectionDeviceTest {
                 }
             }
             awaitTag("archive_password")
-            compose.onNodeWithTag("archive_password").performTextInput(password)
+            compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("archive_password")))
+                .performTextInput(password)
             compose.onNodeWithTag("archive_password_open").performClick()
             awaitTag("archive_extract")
             compose.onNodeWithTag("archive_extract").performClick()
