@@ -39,7 +39,13 @@ if [[ "$viewport" == landscape ]]; then
   [[ "$rotation_ready" == true ]] || { echo "Landscape display rotation never took effect" >&2; exit 1; }
 fi
 
-states=(file-options view sort filter filter-end)
+states=(home tasks storage analysis settings files file-options view sort filter filter-end)
+state_crop() {
+  case "$1" in
+    file-options|view|sort|filter|filter-end) echo popup ;;
+    *) echo surface ;;
+  esac
+}
 for theme in light dark; do
   if [[ "$theme" == dark ]]; then
     adb shell cmd uimode night yes
@@ -52,8 +58,9 @@ for theme in light dark; do
     adb shell settings put system font_scale "$scale"
     adb shell am force-stop "$package"
     for state in "${states[@]}"; do
+      crop="$(state_crop "$state")"
       adb shell run-as "$package" rm -f "files/atomic-file-options-visual/$state.png" \
-        "files/atomic-file-options-visual/$state-popup.png" \
+        "files/atomic-file-options-visual/$state-$crop.png" \
         "files/atomic-file-options-visual/$state.txt"
     done
     adb shell am instrument -w -e captureAtomicFileOptions true -e class "$test_class" \
@@ -64,8 +71,9 @@ for theme in light dark; do
         adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state.$extension" > "$variant/$state.$extension"
         test -s "$variant/$state.$extension"
       done
-      adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state-popup.png" > "$variant/$state-popup.png"
-      test -s "$variant/$state-popup.png"
+      crop="$(state_crop "$state")"
+      adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state-$crop.png" > "$variant/$state-$crop.png"
+      test -s "$variant/$state-$crop.png"
       grep -Fxq "fontScale=$scale" "$variant/$state.txt"
       if [[ "$viewport" == landscape ]]; then
         grep -Fxq 'orientation=2' "$variant/$state.txt"
@@ -84,5 +92,7 @@ for theme in light dark; do
     done
     popup_count="$(sha256sum "$variant/"{file-options,view,sort,filter}-popup.png | cut -d ' ' -f 1 | sort -u | wc -l)"
     [[ "$popup_count" -eq 4 ]] || { echo "Duplicate popup images in $variant" >&2; exit 1; }
+    surface_count="$(sha256sum "$variant/"*-surface.png | cut -d ' ' -f 1 | sort -u | wc -l)"
+    [[ "$surface_count" -eq 6 ]] || { echo "Duplicate surface images in $variant" >&2; exit 1; }
   done
 done
