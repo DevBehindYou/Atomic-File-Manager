@@ -706,6 +706,10 @@ fun AtomicAppContent(
                 queue = operationQueue,
                 journal = app.container.operationJournal,
                 onBack = ::pop,
+                onBrowseFiles = {
+                    routeEntries = emptyList()
+                    navigateTab(NavigationTab.BROWSE)
+                },
                 onShowConflict = { hiddenConflict = null },
             )
             return

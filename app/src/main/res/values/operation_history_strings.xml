@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="operations_screen_title">Tasks</string>
+    <string name="operation_loading_history">Loading task history…</string>
+    <string name="operation_empty_title">All quiet here</string>
+    <string name="operation_empty_detail">Copy, move and extraction progress will appear here.</string>
+    <string name="operation_browse_files">Browse files</string>
     <string name="operation_details">Task details</string>
     <string name="operation_updated">Updated</string>
     <string name="operation_source_count">Items requested</string>
