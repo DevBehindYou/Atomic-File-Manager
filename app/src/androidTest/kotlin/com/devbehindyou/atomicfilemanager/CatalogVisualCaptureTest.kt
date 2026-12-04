@@ -1,0 +1,59 @@
+package com.devbehindyou.atomicfilemanager
+
+import android.content.res.Configuration
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.devbehindyou.atomicfilemanager.core.designsystem.preview.AtomicComponentCatalog
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CatalogVisualCaptureTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun capturesComponentSectionsAndDialogs() {
+        requireRevampVisualEmulator()
+        val config = compose.activity.resources.configuration
+        val dark = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        compose.setContent { AtomicComponentCatalog(darkTheme = dark) }
+
+        val sections =
+            listOf(
+                "Actions" to "catalog-actions",
+                "Controls" to "catalog-controls",
+                "Semantic colors" to "catalog-colors",
+                "File families" to "catalog-files",
+                "Feedback" to "catalog-feedback",
+            )
+        sections.forEach { (label, file) ->
+            compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
+            capture(file)
+        }
+
+        compose.onNodeWithContentDescription("Unavailable").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Open command sheet").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Done").assertIsDisplayed()
+        capture("catalog-commands")
+        compose.onNodeWithContentDescription("Done").performClick()
+
+        compose.onNodeWithContentDescription("Open compact popup").performScrollTo().performClick()
+        compose.onNodeWithTag("catalog_options").assertIsDisplayed()
+        capture("catalog-popup")
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithTag("catalog_options").assertDoesNotExist()
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        captureRevampVisual(name, compose.activity.resources.configuration)
+    }
+}
