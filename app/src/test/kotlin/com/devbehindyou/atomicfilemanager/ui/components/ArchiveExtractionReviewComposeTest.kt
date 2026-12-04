@@ -55,6 +55,7 @@ class ArchiveExtractionReviewComposeTest {
             modifiedAt = 1000,
             parentId = folder.id,
         )
+    private var publicationSupported = true
     private var currentFolder = folder
     private var currentArchive = archive
     private val accepted = mutableListOf<FileNodeId>()
@@ -97,6 +98,17 @@ class ArchiveExtractionReviewComposeTest {
         compose.runOnIdle { assertEquals(emptyList<FileNodeId>(), accepted) }
     }
 
+    @Test
+    fun confirmRejectsPublicationWhenTheDestinationCannotRename() {
+        show()
+        confirm().assertIsEnabled()
+        compose.runOnIdle { publicationSupported = false }
+        confirm().performClick()
+        compose.onNodeWithText("The destination changed", substring = true).assertIsDisplayed()
+        confirm().assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(emptyList<FileNodeId>(), accepted) }
+    }
+
     private fun confirm() = compose.onNodeWithContentDescription("Extract here")
 
     private fun show() {
@@ -109,6 +121,7 @@ class ArchiveExtractionReviewComposeTest {
                         destination = folder.id,
                         entryCount = 4,
                         loadNode = { id -> FileResult.Success(if (id == folder.id) currentFolder else currentArchive) },
+                        supportsExtraction = { publicationSupported },
                         onConfirm = {
                             accepted += it
                             open.value = false
