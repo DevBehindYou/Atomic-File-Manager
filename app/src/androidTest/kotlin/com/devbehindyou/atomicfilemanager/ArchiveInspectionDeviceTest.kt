@@ -2,18 +2,21 @@ package com.devbehindyou.atomicfilemanager
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -111,12 +114,14 @@ class ArchiveInspectionDeviceTest {
     }
 
     @Test
-    fun encryptedArchiveReviewCanBeCancelledWithoutExtracting() {
+    fun encryptedArchiveReviewRetainsTheChosenFolderAndCanBeCancelled() {
         val app = compose.activity.application as AtomicApp
         val directory = Files.createTempDirectory(app.cacheDir.toPath(), "archive-review-").toFile()
         val source = File(directory, "review.zip")
+        val chosenFolder = File(directory, "Selected destination")
         val password = "local-test-password"
         try {
+            check(chosenFolder.mkdir())
             writeEncryptedZip(source, password)
             val original = source.readBytes()
             val preview = runBlocking { FileSystemBackend(app).getNode(FileNodeId.file(source.absolutePath)) }
@@ -134,15 +139,33 @@ class ArchiveInspectionDeviceTest {
             compose.onNodeWithTag("archive_extract").performClick()
             compose.onNodeWithContentDescription("Review extraction").assertIsDisplayed()
             awaitEntry(directory.name)
-            compose.onNodeWithContentDescription("Extract here").assertIsEnabled()
-            compose.onNodeWithContentDescription("Cancel").performClick()
+            awaitEnabled("Extract here")
+            compose.onNodeWithContentDescription("Choose extraction folder").performScrollTo().performClick()
+            awaitEntry(chosenFolder.name)
+            compose.onNodeWithText(chosenFolder.name).performScrollTo().performClick()
+            awaitEnabled("Use this folder")
+            compose.onNodeWithContentDescription("Use this folder").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Review extraction").assertIsDisplayed()
+            awaitEntry(chosenFolder.name)
+            awaitEnabled("Extract here")
+            compose.onNodeWithContentDescription("Cancel").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Review extraction").assertDoesNotExist()
-            assertEquals(setOf(source.name), directory.list()?.toSet())
+            assertEquals(setOf(source.name, chosenFolder.name), directory.list()?.toSet())
+            assertEquals(emptySet<String>(), chosenFolder.list()?.toSet())
             assertArrayEquals(original, source.readBytes())
         } finally {
             assertTrue(source.delete() || !source.exists())
+            assertTrue("Unexpected outputs must be retained", chosenFolder.delete() || !chosenFolder.exists())
             assertTrue("Unexpected outputs must be retained", directory.delete())
         }
+    }
+
+    private fun awaitEnabled(label: String) {
+        compose.waitUntil(10_000) {
+            val node = compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().singleOrNull()
+            node != null && !node.config.contains(SemanticsProperties.Disabled)
+        }
+        compose.onNodeWithContentDescription(label).assertIsEnabled()
     }
 
     private fun awaitTag(tag: String) {
