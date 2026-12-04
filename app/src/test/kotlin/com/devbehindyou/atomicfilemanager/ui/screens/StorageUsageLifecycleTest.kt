@@ -115,7 +115,7 @@ class StorageUsageLifecycleTest {
             // Attach the owner before STARTED, matching the controlled lifecycle fixture below.
             compose.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
             compose.onNodeWithTag("storage_usage_status")
-                .assertTextEquals("Analyze file types when you need a breakdown.")
+                .assertTextEquals("Run an analysis to see a breakdown by file type. No scan is running.")
             compose.onNodeWithTag("refresh_storage_usage").performClick()
             compose.waitUntil(5_000) {
                 val node = compose.onAllNodesWithTag("storage_readable_total").fetchSemanticsNodes().singleOrNull()

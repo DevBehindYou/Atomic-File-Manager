@@ -18,6 +18,7 @@ on:
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/OperationsScreen.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/SettingsNavigation.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/StorageIntelligenceScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/StorageUsageDashboard.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/StorageScreen.kt'
 
 permissions:
