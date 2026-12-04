@@ -3,6 +3,9 @@
     <string name="archive_extraction_action">Extract…</string>
     <string name="archive_extraction_review">Review extraction</string>
     <string name="archive_extraction_destination">Destination</string>
+    <string name="archive_extraction_choose_folder">Choose extraction folder</string>
+    <string name="archive_extraction_use_folder">Use this folder</string>
+    <string name="archive_extraction_current_folder">Current folder</string>
     <string name="archive_extraction_keeps_source">The original archive will be kept.</string>
     <string name="archive_extraction_confirm">Extract here</string>
     <string name="archive_extraction_cancel">Cancel</string>
