@@ -504,6 +504,7 @@ internal fun ArchivePreviewContent(
                 destination = parent,
                 entryCount = entries.size,
                 loadNode = { container.getNodeUseCase(it) },
+                supportsExtraction = { container.storageBackendSelector.forNode(it).capabilities.canRename },
                 onConfirm = { target ->
                     openedWith?.toCharArray()?.let { secret ->
                         try {

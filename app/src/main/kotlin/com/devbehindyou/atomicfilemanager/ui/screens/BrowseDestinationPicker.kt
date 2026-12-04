@@ -46,7 +46,6 @@ import com.devbehindyou.atomicfilemanager.ui.components.BreadcrumbItem
 import com.devbehindyou.atomicfilemanager.ui.util.FileUtils
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BrowseDestinationPicker(
     clip: ClipboardState,
@@ -55,40 +54,59 @@ internal fun BrowseDestinationPicker(
     onConfirm: (FileNodeId) -> Boolean,
     onDismiss: () -> Unit,
 ) {
-    val app = LocalContext.current.applicationContext as AtomicApp
-    val container = app.container
-    val scope = rememberCoroutineScope()
-    var path by remember {
-        val crumbs = initial.breadcrumbs.takeIf { it.lastOrNull()?.path == initial.currentFolderId.raw }
-        mutableStateOf(crumbs ?: listOf(BreadcrumbItem(initial.currentFolderName, initial.currentFolderId.raw)))
-    }
-    var attempt by remember { mutableIntStateOf(0) }
-    var checking by remember { mutableStateOf(false) }
-    var confirmFailed by remember { mutableStateOf(false) }
-    val destination = FileNodeId(path.last().path)
-    val currentVolume = currentStorageVolume(volumes, destination, path)
-    val available = volumes.filter { it.isMounted && it.rootNodeId != null && !it.requiresGrant }
-    val confirmLabel =
-        stringResource(
-            if (clip.operation == ClipboardOp.COPY) R.string.destination_copy else R.string.destination_move,
-        )
-    val operationSummary =
-        if (clip.operation == ClipboardOp.COPY) R.plurals.destination_copy_count else R.plurals.destination_move_count
-
-    fun changePath(next: List<BreadcrumbItem>) {
-        path = next
-        confirmFailed = false
-    }
-
-    AtomicSheet(label = stringResource(R.string.destination_title), onDismiss = onDismiss) {
+    val path = initial.breadcrumbs.takeIf { it.lastOrNull()?.path == initial.currentFolderId.raw }
+    val copy = clip.operation == ClipboardOp.COPY
+    val summary = if (copy) R.plurals.destination_copy_count else R.plurals.destination_move_count
+    DirectoryDestinationPicker(
+        initialPath = path ?: listOf(BreadcrumbItem(initial.currentFolderName, initial.currentFolderId.raw)),
+        volumes = volumes,
+        title = stringResource(R.string.destination_title),
+        confirmLabel = stringResource(if (copy) R.string.destination_copy else R.string.destination_move),
+        accepts = { folder, id -> canUseDestination(folder, id, clip) },
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) {
         AtomicText(
-            pluralStringResource(operationSummary, clip.items.size, clip.items.size),
+            pluralStringResource(summary, clip.items.size, clip.items.size),
             AtomicTextRole.Name,
             Modifier.fillMaxWidth().background(Atomic.colors.surfaceInset, AtomicShape.sm).padding(AtomicSpacing.s12),
         )
         clip.sourceLabel?.let {
             AtomicText(stringResource(R.string.destination_from, it), AtomicTextRole.BodySecondary)
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DirectoryDestinationPicker(
+    initialPath: List<BreadcrumbItem>,
+    volumes: List<StorageVolumeInfo>,
+    title: String,
+    confirmLabel: String,
+    accepts: (FileNode?, FileNodeId) -> Boolean,
+    onConfirm: (FileNodeId) -> Boolean,
+    onDismiss: () -> Unit,
+    intro: @Composable () -> Unit = {},
+) {
+    val app = LocalContext.current.applicationContext as AtomicApp
+    val container = app.container
+    val scope = rememberCoroutineScope()
+    var path by remember { mutableStateOf(initialPath) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var checking by remember { mutableStateOf(false) }
+    var confirmFailed by remember { mutableStateOf(false) }
+    val destination = FileNodeId(path.last().path)
+    val currentVolume = currentStorageVolume(volumes, destination, path)
+    val available = volumes.filter { it.isMounted && it.rootNodeId != null && !it.requiresGrant }
+
+    fun changePath(next: List<BreadcrumbItem>) {
+        path = next
+        confirmFailed = false
+    }
+
+    AtomicSheet(label = title, onDismiss = onDismiss) {
+        intro()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
             available.forEach { volume ->
                 key(volume.id) {
@@ -141,7 +159,7 @@ internal fun BrowseDestinationPicker(
             DestinationFolderList(listing, enabled = !checking, onRetry = { attempt++ }) { next ->
                 changePath(path + BreadcrumbItem(next.displayName, next.id.raw))
             }
-            if (confirmFailed || (loadedFolder != null && !canUseDestination(folder, destination, clip))) {
+            if (confirmFailed || (loadedFolder != null && !accepts(folder, destination))) {
                 AtomicText(stringResource(R.string.destination_unavailable), AtomicTextRole.BodySecondary)
             }
             AtomicButton(
@@ -152,7 +170,7 @@ internal fun BrowseDestinationPicker(
                         scope.launch {
                             try {
                                 val verified = (container.getNodeUseCase(destination) as? FileResult.Success)?.value
-                                if (canUseDestination(verified, destination, clip) && onConfirm(destination)) {
+                                if (accepts(verified, destination) && onConfirm(destination)) {
                                     onDismiss()
                                 } else {
                                     confirmFailed = true
@@ -163,7 +181,7 @@ internal fun BrowseDestinationPicker(
                         }
                     }
                 },
-                enabled = !checking && listing?.failed == false && canUseDestination(folder, destination, clip),
+                enabled = !checking && listing?.failed == false && accepts(folder, destination),
                 modifier = Modifier.fillMaxWidth().testTag("destination_confirm"),
             )
         }

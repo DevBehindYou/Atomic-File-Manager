@@ -10,8 +10,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.devbehindyou.atomicfilemanager.AtomicApp
 import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
@@ -23,12 +25,16 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpa
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFact
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFactSheet
 import com.devbehindyou.atomicfilemanager.core.designsystem.organisms.AtomicSheet
+import com.devbehindyou.atomicfilemanager.data.volume.StorageVolumes
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
 import com.devbehindyou.atomicfilemanager.domain.model.FileNodeId
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
+import com.devbehindyou.atomicfilemanager.ui.screens.DirectoryDestinationPicker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -37,14 +43,41 @@ internal fun ArchiveExtractionReview(
     destination: FileNodeId,
     entryCount: Int,
     loadNode: suspend (FileNodeId) -> FileResult<FileNode>,
+    supportsExtraction: (FileNodeId) -> Boolean,
     onConfirm: (FileNodeId) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val loaded by produceState<FileResult<FileNode>?>(null, destination) { value = loadNode(destination) }
-    val folder = (loaded as? FileResult.Success)?.value?.takeIf { it.isWritableFolder(destination) }
+    var target by remember(source.id, destination) { mutableStateOf(destination) }
+    var choosingFolder by remember { mutableStateOf(false) }
+    val loaded by produceState<FileResult<FileNode>?>(null, target) {
+        value = null
+        value = loadNode(target)
+    }
+    val folder = (loaded as? FileResult.Success)?.value?.takeIf { it.isWritableFolder(target) }
     var checking by remember { mutableStateOf(false) }
-    var reviewError by remember { mutableStateOf<Int?>(null) }
+    var reviewError by remember(target) { mutableStateOf<Int?>(null) }
+    if (choosingFolder) {
+        val app = LocalContext.current.applicationContext as AtomicApp
+        val volumes by produceState(emptyList(), app) {
+            value = withContext(Dispatchers.IO) { StorageVolumes.enumerate(app) }
+        }
+        val currentLabel = folder?.displayName ?: stringResource(R.string.archive_extraction_current_folder)
+        DirectoryDestinationPicker(
+            initialPath = listOf(BreadcrumbItem(currentLabel, target.raw)),
+            volumes = volumes,
+            title = stringResource(R.string.archive_extraction_choose_folder),
+            confirmLabel = stringResource(R.string.archive_extraction_use_folder),
+            accepts = { candidate, id -> candidate?.isWritableFolder(id) == true && supportsExtraction(id) },
+            onConfirm = {
+                target = it
+                reviewError = null
+                true
+            },
+            onDismiss = { choosingFolder = false },
+        )
+        return
+    }
     AtomicSheet(label = stringResource(R.string.archive_extraction_review), onDismiss = onDismiss) {
         AtomicText(source.displayName, AtomicTextRole.Name)
         AtomicText(
@@ -58,11 +91,17 @@ internal fun ArchiveExtractionReview(
             )
             AtomicText(stringResource(R.string.archive_extraction_keeps_source), AtomicTextRole.BodySecondary)
         }
+        AtomicButton(
+            stringResource(R.string.archive_extraction_choose_folder),
+            onClick = { choosingFolder = true },
+            enabled = !checking,
+            variant = AtomicButtonVariant.Ghost,
+        )
         val problem = reviewError
         when {
             problem != null ->
                 AtomicText(stringResource(problem), AtomicTextRole.BodySecondary, color = Atomic.colors.error)
-            loaded != null && folder == null ->
+            loaded != null && (folder == null || !supportsExtraction(target)) ->
                 AtomicText(stringResource(R.string.destination_unavailable), AtomicTextRole.BodySecondary)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
@@ -73,22 +112,23 @@ internal fun ArchiveExtractionReview(
             )
             AtomicButton(
                 stringResource(R.string.archive_extraction_confirm),
-                enabled = folder != null && !checking && reviewError == null,
+                enabled = folder != null && supportsExtraction(target) && !checking && reviewError == null,
                 onClick = {
                     if (!checking) {
                         checking = true
                         scope.launch {
                             try {
                                 val currentSource = (loadNode(source.id) as? FileResult.Success)?.value
-                                val currentFolder = (loadNode(destination) as? FileResult.Success)?.value
+                                val currentFolder = (loadNode(target) as? FileResult.Success)?.value
                                 currentCoroutineContext().ensureActive()
                                 when {
                                     !source.matchesInspectedArchive(currentSource) ->
                                         reviewError = R.string.archive_extraction_source_changed
-                                    currentFolder == null || !currentFolder.isWritableFolder(destination) ||
+                                    currentFolder == null || !currentFolder.isWritableFolder(target) ||
+                                        !supportsExtraction(target) ||
                                         currentFolder.displayName != folder?.displayName ->
                                         reviewError = R.string.archive_extraction_destination_changed
-                                    else -> onConfirm(destination)
+                                    else -> onConfirm(target)
                                 }
                             } finally {
                                 checking = false
