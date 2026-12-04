@@ -20,11 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
@@ -191,7 +193,10 @@ internal fun StorageUsagePanel(
         if (update.phase == StorageUsagePhase.SCANNING) {
             AtomicLoading("Reading accessible folders…")
         }
-        AtomicText(usageStatus(update), AtomicTextRole.BodySecondary, Modifier.testTag("storage_usage_status"))
+        StorageUsageNotice(
+            fresh = update.phase == StorageUsagePhase.IDLE && files == null && !update.interrupted && allowRefresh,
+            status = usageStatus(update),
+        )
         if (onCancel != null) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 AtomicButton("Cancel scan", onClick = onCancel, modifier = Modifier.testTag("cancel_storage_usage"))
@@ -248,6 +253,26 @@ internal fun StorageUsagePanel(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun StorageUsageNotice(
+    fresh: Boolean,
+    status: String,
+) {
+    val statusTag = Modifier.testTag("storage_usage_status")
+    if (fresh) {
+        Column(
+            Modifier.fillMaxWidth().border(AtomicBorder.hair, Atomic.colors.borderHair, AtomicShape.sm)
+                .padding(AtomicSpacing.s16),
+            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+        ) {
+            AtomicText(stringResource(R.string.analysis_ready_title), AtomicTextRole.Name)
+            AtomicText(stringResource(R.string.analysis_ready_detail), AtomicTextRole.BodySecondary, statusTag)
+        }
+    } else {
+        AtomicText(status, AtomicTextRole.BodySecondary, statusTag)
     }
 }
 

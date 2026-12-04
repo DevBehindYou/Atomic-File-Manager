@@ -58,10 +58,12 @@ class StorageUsageReentryComposeTest {
     @Test
     fun reenteringAfterACompleteScanShowsThePreviousBreakdownWithoutScanning() =
         withDashboard { fixture ->
+            compose.onNodeWithText("Ready when you are").assertExists()
             analyzeToCompletion()
             fixture.leaveAndReturn()
             compose.onNodeWithTag("storage_usage_status")
                 .assertTextEquals("Analyze file types when you need a breakdown.")
+            compose.onNodeWithText("Ready when you are").assertDoesNotExist()
             compose.onNodeWithText("Showing the previous complete file breakdown from", substring = true)
                 .assertExists()
             compose.onNodeWithTag("storage_readable_total").assertTextEquals("600.0 B · 1 files found")
@@ -86,6 +88,7 @@ class StorageUsageReentryComposeTest {
                     "The last file type scan has no saved result. Analyze file types again when ready.",
                 )
             compose.onNodeWithContentDescription("Analyze file types").assertExists()
+            compose.onNodeWithText("Ready when you are").assertDoesNotExist()
             compose.onNodeWithText("Showing the previous complete file breakdown from", substring = true)
                 .assertExists()
             compose.onNodeWithTag("storage_readable_total").assertTextEquals("600.0 B · 1 files found")
@@ -103,7 +106,7 @@ class StorageUsageReentryComposeTest {
             fixture.visible.value = true
             compose.waitForIdle()
             compose.onNodeWithTag("storage_usage_status")
-                .assertTextEquals("Analyze file types when you need a breakdown.")
+                .assertTextEquals("Run an analysis to see a breakdown by file type. No scan is running.")
             compose.onNodeWithTag("storage_readable_total").assertDoesNotExist()
             compose.runOnIdle { assertEquals(1, fixture.plans.get()) }
         }
