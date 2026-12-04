@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_ready_title">Ready when you are</string>
+    <string name="analysis_ready_detail">Run an analysis to see a breakdown by file type. No scan is running.</string>
+</resources>

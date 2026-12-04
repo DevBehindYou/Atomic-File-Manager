@@ -186,7 +186,13 @@ class StorageUsageDashboardDeviceTest {
         compose.onNodeWithTag("storage_intelligence_screen").assertIsDisplayed()
         compose.onNodeWithTag("refresh_storage_usage").performScrollTo().assertIsEnabled()
             .assertContentDescriptionEquals("Analyze file types")
-        compose.onNodeWithTag("storage_usage_status").assertTextEquals("Analyze file types when you need a breakdown.")
+        val expectedStatus =
+            if (hasPreviousResult) {
+                "Analyze file types when you need a breakdown."
+            } else {
+                "Run an analysis to see a breakdown by file type. No scan is running."
+            }
+        compose.onNodeWithTag("storage_usage_status").assertTextEquals(expectedStatus)
         if (hasPreviousResult) {
             compose.waitUntil(15_000) {
                 compose.onAllNodesWithTag("storage_readable_total").fetchSemanticsNodes().isNotEmpty()
