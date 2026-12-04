@@ -175,7 +175,11 @@ private fun EmptyTasks(onBrowseFiles: () -> Unit) {
             modifier = Modifier.size(AtomicSpacing.s32),
             tint = Atomic.colors.contentSecondary,
         )
-        AtomicText(stringResource(R.string.operation_empty_title), AtomicTextRole.DisplayCard, textAlign = TextAlign.Center)
+        AtomicText(
+            stringResource(R.string.operation_empty_title),
+            AtomicTextRole.DisplayCard,
+            textAlign = TextAlign.Center,
+        )
         AtomicText(
             stringResource(R.string.operation_empty_detail),
             AtomicTextRole.BodySecondary,
