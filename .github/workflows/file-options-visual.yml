@@ -1,4 +1,4 @@
-name: File Options visual evidence
+name: Revamp visual evidence
 
 on:
   workflow_dispatch:
@@ -11,7 +11,14 @@ on:
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/organisms/AtomicNavigation.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/AtomicTopDialog.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/BalancedPopupHeader.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/TasksButton.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/BrowseOptionsButton.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/BrowseScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/HomeScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/OperationsScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/SettingsNavigation.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/StorageIntelligenceScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/StorageScreen.kt'
 
 permissions:
   contents: read

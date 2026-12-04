@@ -3,6 +3,7 @@ package com.devbehindyou.atomicfilemanager
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,7 +43,10 @@ class FileOptionsVisualCaptureTest {
         val navigation = if (screenWidth >= 760) "nav_rail" else "bottom_nav_bar"
         compose.onNodeWithTag(navigation).assertIsDisplayed()
         compose.onNodeWithTag("tab_settings").assertIsDisplayed()
+        capturePrimarySurfaces()
         compose.onNodeWithTag("tab_browse").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("file_list").fetchSemanticsNodes().isNotEmpty() }
+        captureScreen("files")
         compose.onNodeWithTag("browse_options_button").performClick()
         compose.onNodeWithTag("browse_options_popup").assertIsDisplayed()
         capture("file-options")
@@ -68,19 +73,56 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("browse_options_popup").assertDoesNotExist()
     }
 
-    private fun capture(name: String) {
+    private fun capturePrimarySurfaces() {
+        compose.onNodeWithTag("home_screen").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Browse by type").assertExists()
+        captureScreen("home")
+
+        compose.onNodeWithTag("tasks_button").performClick()
+        compose.onNodeWithContentDescription("Task history").performScrollTo().performClick()
+        compose.onNodeWithTag("operations_screen").assertIsDisplayed()
+        captureScreen("tasks")
+        goBack()
+
+        compose.onNodeWithTag("tab_storage").performClick()
+        compose.onNodeWithTag("storage_screen").assertIsDisplayed()
+        compose.onNodeWithTag("storage_capacity_summary").assertIsDisplayed()
+        captureScreen("storage")
+        compose.onNodeWithTag("open_storage_intelligence_button").performScrollTo().performClick()
+        compose.onNodeWithTag("storage_intelligence_screen").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Analyze file types").assertExists()
+        captureScreen("analysis")
+        goBack()
+
+        compose.onNodeWithTag("tab_settings").performClick()
+        compose.onNodeWithTag("settings_screen").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Make it yours").assertIsDisplayed()
+        captureScreen("settings")
+    }
+
+    private fun goBack() {
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    private fun captureScreen(name: String) = capture(name, compose.onRoot(), "surface")
+
+    private fun capture(
+        name: String,
+        node: SemanticsNodeInteraction = compose.onNodeWithTag("browse_options_popup"),
+        crop: String = "popup",
+    ) {
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val destination = File(instrumentation.targetContext.filesDir, "atomic-file-options-visual")
         check(destination.isDirectory || destination.mkdir())
-        // The Compose capture synchronizes the dialog's rendered frame before the display capture.
-        val popup = compose.onNodeWithTag("browse_options_popup").captureToImage().asAndroidBitmap()
+        // Synchronize the composed pixels before taking the display screenshot.
+        val rendered = node.captureToImage().asAndroidBitmap()
         try {
-            File(destination, "$name-popup.png").outputStream().use {
-                check(popup.compress(Bitmap.CompressFormat.PNG, 100, it))
+            File(destination, "$name-$crop.png").outputStream().use {
+                check(rendered.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {
-            popup.recycle()
+            rendered.recycle()
         }
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         try {
