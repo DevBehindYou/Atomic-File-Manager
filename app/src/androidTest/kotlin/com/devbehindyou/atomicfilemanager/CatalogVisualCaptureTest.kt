@@ -30,8 +30,8 @@ class CatalogVisualCaptureTest {
             listOf(
                 "Actions" to "catalog-actions",
                 "Controls" to "catalog-controls",
-                "Semantic colors" to "catalog-colors",
-                "File families" to "catalog-files",
+                "Semantic colors" to "catalog-semantic-colors",
+                "File families" to "catalog-file-families",
                 "Feedback" to "catalog-feedback",
             )
         sections.forEach { (label, file) ->

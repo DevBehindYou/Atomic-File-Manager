@@ -71,7 +71,12 @@ for theme in light dark; do
     grep -Fq 'OK (2 tests)' "$variant/instrumentation.log"
     for state in "${states[@]}"; do
       for extension in png txt; do
-        adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state.$extension" > "$variant/$state.$extension"
+        remote_file="files/atomic-file-options-visual/$state.$extension"
+        if ! adb shell run-as "$package" test -s "$remote_file"; then
+          echo "Missing capture: $viewport $theme $scale $state.$extension" >&2
+          exit 1
+        fi
+        adb exec-out run-as "$package" cat "$remote_file" > "$variant/$state.$extension"
         test -s "$variant/$state.$extension"
       done
       crop="$(state_crop "$state")"
