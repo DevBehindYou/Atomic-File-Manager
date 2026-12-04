@@ -8,21 +8,31 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
+import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicActivityRow
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicEmptyState
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicPushedHeader
@@ -52,6 +62,7 @@ fun OperationsScreen(
     queue: OperationQueue,
     journal: OperationJournalDao,
     onBack: () -> Unit,
+    onBrowseFiles: () -> Unit,
     modifier: Modifier = Modifier,
     onShowConflict: () -> Unit = {},
 ) {
@@ -60,10 +71,10 @@ fun OperationsScreen(
     val waiting by queue.queued.collectAsState()
     val journalError by queue.journalError.collectAsState()
     val historyFlow = remember(journal) { journal.observeRecent(HISTORY_LIMIT) }
-    val history by historyFlow.collectAsState(initial = emptyList())
+    val history by historyFlow.collectAsState(initial = null)
     var selectedHistoryId by remember { mutableStateOf<String?>(null) }
     val busyIds = setOfNotNull(active?.operation?.id?.raw) + waiting.map { it.id.raw }
-    val past = history.filter { it.id !in busyIds }
+    val past = history.orEmpty().filter { it.id !in busyIds }
 
     Column(
         modifier
@@ -73,12 +84,22 @@ fun OperationsScreen(
             .navigationBarsPadding()
             .testTag("operations_screen"),
     ) {
-        AtomicPushedHeader(onBack = onBack, title = "Operations")
+        AtomicPushedHeader(onBack = onBack, title = stringResource(R.string.operations_screen_title))
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(AtomicSpacing.s16),
             verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
         ) {
+            if (active == null && waiting.isEmpty() && past.isEmpty() && journalError == null) {
+                item {
+                    if (history == null) {
+                        AtomicLoading(stringResource(R.string.operation_loading_history))
+                    } else {
+                        EmptyTasks(onBrowseFiles)
+                    }
+                }
+                return@LazyColumn
+            }
             if (journalError != null) {
                 item {
                     AtomicEmptyState(
@@ -117,10 +138,14 @@ fun OperationsScreen(
             item { AtomicSectionLabel("History", trailingText = "${past.size} recent") }
             if (past.isEmpty()) {
                 item {
-                    AtomicEmptyState(
-                        message = "No operations yet.",
-                        detail = "Copies, moves and deletes show up here.",
-                    )
+                    if (history == null) {
+                        AtomicLoading(stringResource(R.string.operation_loading_history))
+                    } else {
+                        AtomicEmptyState(
+                            message = "No operations yet.",
+                            detail = "Copies, moves and deletes show up here.",
+                        )
+                    }
                 }
             }
             items(past, key = { it.id }) { entry ->
@@ -134,6 +159,33 @@ fun OperationsScreen(
     }
     past.firstOrNull { it.id == selectedHistoryId }?.let { entry ->
         OperationHistoryDetails(entry, onDismiss = { selectedHistoryId = null })
+    }
+}
+
+@Composable
+private fun EmptyTasks(onBrowseFiles: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = AtomicSpacing.s32),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s16),
+    ) {
+        Icon(
+            AtomicIcons.FolderOpen,
+            contentDescription = null,
+            modifier = Modifier.size(AtomicSpacing.s32),
+            tint = Atomic.colors.contentSecondary,
+        )
+        AtomicText(
+            stringResource(R.string.operation_empty_title),
+            AtomicTextRole.DisplayCard,
+            textAlign = TextAlign.Center,
+        )
+        AtomicText(
+            stringResource(R.string.operation_empty_detail),
+            AtomicTextRole.BodySecondary,
+            textAlign = TextAlign.Center,
+        )
+        AtomicButton(stringResource(R.string.operation_browse_files), onClick = onBrowseFiles)
     }
 }
 

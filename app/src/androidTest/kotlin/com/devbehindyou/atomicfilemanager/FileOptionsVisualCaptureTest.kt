@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -81,8 +82,13 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("tasks_button").performClick()
         compose.onNodeWithContentDescription("Task history").performScrollTo().performClick()
         compose.onNodeWithTag("operations_screen").assertIsDisplayed()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Browse files").fetchSemanticsNodes().isNotEmpty()
+        }
         captureScreen("tasks")
-        goBack()
+        compose.onNodeWithContentDescription("Browse files").performClick()
+        compose.onNodeWithTag("operations_screen").assertDoesNotExist()
+        compose.onNodeWithTag("browse_folder_title").assertIsDisplayed()
 
         compose.onNodeWithTag("tab_storage").performClick()
         compose.onNodeWithTag("storage_screen").assertIsDisplayed()
