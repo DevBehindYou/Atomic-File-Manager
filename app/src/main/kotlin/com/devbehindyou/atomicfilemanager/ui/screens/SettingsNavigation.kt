@@ -1,7 +1,6 @@
 package com.devbehindyou.atomicfilemanager.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -64,7 +64,7 @@ internal fun SettingsRootContent(
             Modifier.fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = AtomicSpacing.screenMargin)
-                .padding(vertical = sectionGap),
+                .padding(top = AtomicSpacing.s10, bottom = sectionGap),
             verticalArrangement = Arrangement.spacedBy(sectionGap),
         ) {
             SettingsLinkGroup(
@@ -165,8 +165,8 @@ private fun SettingsLinkGroup(
         AtomicText(title, AtomicTextRole.DisplayCard, Modifier.semantics { heading() })
         Column(
             Modifier.fillMaxWidth()
-                .background(Atomic.colors.surfaceCard, AtomicShape.lg)
-                .border(1.dp, Atomic.colors.borderHair, AtomicShape.lg)
+                .clip(AtomicShape.lg)
+                .background(Atomic.colors.surfaceCard)
                 .padding(horizontal = horizontalPadding, vertical = AtomicSpacing.s8),
         ) {
             links.forEachIndexed { index, link ->
