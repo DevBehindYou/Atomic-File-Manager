@@ -15,7 +15,7 @@ case "$viewport" in
 esac
 
 package=com.devbehindyou.atomicfilemanager
-test_class="$package.FileOptionsVisualCaptureTest"
+test_classes="$package.FileOptionsVisualCaptureTest,$package.CatalogVisualCaptureTest"
 output="build/file-options-visual/$viewport"
 mkdir -p "$output"
 
@@ -39,10 +39,13 @@ if [[ "$viewport" == landscape ]]; then
   [[ "$rotation_ready" == true ]] || { echo "Landscape display rotation never took effect" >&2; exit 1; }
 fi
 
-states=(home tasks storage analysis settings files file-options view sort filter filter-end)
+states=(home tasks storage analysis settings files file-options view sort filter filter-end
+  catalog-actions catalog-controls catalog-semantic-colors catalog-file-families catalog-feedback
+  catalog-commands catalog-popup)
 state_crop() {
   case "$1" in
     file-options|view|sort|filter|filter-end) echo popup ;;
+    catalog-*) echo full ;;
     *) echo surface ;;
   esac
 }
@@ -63,17 +66,24 @@ for theme in light dark; do
         "files/atomic-file-options-visual/$state-$crop.png" \
         "files/atomic-file-options-visual/$state.txt"
     done
-    adb shell am instrument -w -e captureAtomicFileOptions true -e class "$test_class" \
+    adb shell am instrument -w -e captureAtomicFileOptions true -e class "$test_classes" \
       "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$variant/instrumentation.log"
-    grep -Fq 'OK (1 test)' "$variant/instrumentation.log"
+    grep -Fq 'OK (2 tests)' "$variant/instrumentation.log"
     for state in "${states[@]}"; do
       for extension in png txt; do
-        adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state.$extension" > "$variant/$state.$extension"
+        remote_file="files/atomic-file-options-visual/$state.$extension"
+        if ! adb shell run-as "$package" test -s "$remote_file"; then
+          echo "Missing capture: $viewport $theme $scale $state.$extension" >&2
+          exit 1
+        fi
+        adb exec-out run-as "$package" cat "$remote_file" > "$variant/$state.$extension"
         test -s "$variant/$state.$extension"
       done
       crop="$(state_crop "$state")"
-      adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state-$crop.png" > "$variant/$state-$crop.png"
-      test -s "$variant/$state-$crop.png"
+      if [[ "$crop" != full ]]; then
+        adb exec-out run-as "$package" cat "files/atomic-file-options-visual/$state-$crop.png" > "$variant/$state-$crop.png"
+        test -s "$variant/$state-$crop.png"
+      fi
       grep -Fxq "fontScale=$scale" "$variant/$state.txt"
       if [[ "$viewport" == landscape ]]; then
         grep -Fxq 'orientation=2' "$variant/$state.txt"
@@ -94,5 +104,7 @@ for theme in light dark; do
     [[ "$popup_count" -eq 4 ]] || { echo "Duplicate popup images in $variant" >&2; exit 1; }
     surface_count="$(sha256sum "$variant/"*-surface.png | cut -d ' ' -f 1 | sort -u | wc -l)"
     [[ "$surface_count" -eq 6 ]] || { echo "Duplicate surface images in $variant" >&2; exit 1; }
+    catalog_count="$(sha256sum "$variant/"catalog-{actions,commands,popup}.png | cut -d ' ' -f 1 | sort -u | wc -l)"
+    [[ "$catalog_count" -eq 3 ]] || { echo "Missing or duplicate catalogue overlays in $variant" >&2; exit 1; }
   done
 done
