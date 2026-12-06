@@ -42,12 +42,14 @@ class CatalogVisualCaptureTest {
                 "Semantic colors" to "catalog-semantic-colors",
                 "File families" to "catalog-file-families",
                 "Feedback" to "catalog-feedback",
-                "Additional states" to "catalog-additional-states",
             )
         sections.forEach { (label, file) ->
             compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
             capture(file)
         }
+
+        compose.onNodeWithText("A folder name cannot contain a slash.").performScrollTo().assertIsDisplayed()
+        capture("catalog-additional-states")
 
         val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("catalog_sample_text")))
         input.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
