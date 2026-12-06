@@ -64,6 +64,7 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("home_screen").assertIsDisplayed()
         compose.onNodeWithContentDescription("Browse by type").assertExists()
         captureScreen("home")
+        captureHomeCollectionsAndSearch()
 
         compose.onNodeWithTag("tasks_button").performClick()
         compose.onNodeWithContentDescription("Task history").performScrollTo().performClick()
@@ -90,6 +91,31 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("settings_screen").assertIsDisplayed()
         compose.onNodeWithContentDescription("Make it yours").assertIsDisplayed()
         captureScreen("settings")
+    }
+
+    private fun captureHomeCollectionsAndSearch() {
+        compose.onNodeWithTag("category_document").performScrollTo().performClick()
+        captureAndReturnHome("category_screen", "category-documents")
+
+        compose.onNodeWithContentDescription("View all").performScrollTo().performClick()
+        captureAndReturnHome("recently_opened_screen", "recently-opened")
+
+        compose.onNodeWithContentDescription("Manage").performScrollTo().performClick()
+        captureAndReturnHome("pinned_locations_screen", "pinned-locations")
+
+        compose.onNodeWithTag("home_search_button").performClick()
+        captureAndReturnHome("search_screen", "search")
+    }
+
+    private fun captureAndReturnHome(
+        tag: String,
+        name: String,
+    ) {
+        compose.onNodeWithTag(tag).assertIsDisplayed()
+        captureScreen(name)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithTag(tag).assertDoesNotExist()
+        compose.onNodeWithTag("home_screen").assertIsDisplayed()
     }
 
     private fun goBack() {
