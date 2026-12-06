@@ -1,14 +1,17 @@
 package com.devbehindyou.atomicfilemanager.core.designsystem.preview
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
@@ -17,9 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +36,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVa
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicCheckbox
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicChip
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButton
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicMeter
@@ -39,6 +45,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicSwitch
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextField
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicBorder
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicFileType
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicFileTypeColors
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
@@ -69,6 +76,7 @@ internal fun AtomicComponentCatalog(darkTheme: Boolean) {
             CatalogSection("Semantic colors") { CatalogColors() }
             CatalogSection("File families") { CatalogFileFamilies() }
             CatalogSection("Feedback") { CatalogFeedback() }
+            CatalogSection("Additional states") { CatalogAdditionalStates() }
         }
     }
 }
@@ -101,9 +109,8 @@ private fun CatalogActions() {
         AtomicButton("Primary", onClick = {})
         AtomicButton("Secondary", onClick = {}, variant = AtomicButtonVariant.Ghost)
         AtomicButton("Quiet action", onClick = {}, variant = AtomicButtonVariant.Text)
-        AtomicButton("Move to trash", onClick = {}, variant = AtomicButtonVariant.Destructive)
-        AtomicButton("Unavailable", onClick = {}, enabled = false)
-        AtomicIconButton(AtomicIcons.Search, "Search sample", onClick = {})
+        AtomicButton("Unavailable", onClick = {}, enabled = false, variant = AtomicButtonVariant.Ghost)
+        AtomicIconButton(AtomicIcons.Search, "Search sample", onClick = {}, variant = AtomicIconButtonVariant.Inset)
     }
 }
 
@@ -111,36 +118,56 @@ private fun CatalogActions() {
 @Composable
 private fun CatalogControls() {
     var selected by rememberSaveable { mutableStateOf(true) }
+    var filter by rememberSaveable { mutableStateOf(false) }
     var checked by rememberSaveable { mutableStateOf(false) }
-    var enabled by rememberSaveable { mutableStateOf(true) }
     var range by rememberSaveable { mutableStateOf(0.5f) }
-    var name by rememberSaveable { mutableStateOf("Tickets/2026") }
+    var name by rememberSaveable { mutableStateOf("") }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
     ) {
-        AtomicChip("Filter", selected = selected, onSelectedChange = { selected = it })
+        AtomicChip("Selected", selected = selected, onSelectedChange = { selected = it })
+        AtomicChip("Filter", selected = filter, onSelectedChange = { filter = it })
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        AtomicText("Checkbox", AtomicTextRole.Body, Modifier.weight(1f))
         AtomicCheckbox(
             checked = checked,
             onCheckedChange = { checked = it },
             modifier = Modifier.semantics { contentDescription = "Sample checkbox" },
         )
-        AtomicSwitch(
-            checked = enabled,
-            onCheckedChange = { enabled = it },
-            modifier = Modifier.semantics { contentDescription = "Sample switch" },
-        )
     }
     AtomicTextField(
         value = name,
         onValueChange = { name = it },
-        label = "Folder name",
+        label = "Sample text",
+        placeholder = "Folder name",
         errorText = if ('/' in name) "A folder name cannot contain a slash." else null,
+        modifier = Modifier.testTag("catalog_sample_text"),
     )
+    AtomicText("Sample range", AtomicTextRole.Body)
     Slider(
         value = range,
         onValueChange = { range = it },
         modifier = Modifier.semantics { contentDescription = "Sample range" },
+    )
+}
+
+@Composable
+private fun CatalogAdditionalStates() {
+    var enabled by rememberSaveable { mutableStateOf(true) }
+    var invalidName by rememberSaveable { mutableStateOf("Tickets/2026") }
+    AtomicButton("Move to trash", onClick = {}, variant = AtomicButtonVariant.Destructive)
+    AtomicSwitch(
+        checked = enabled,
+        onCheckedChange = { enabled = it },
+        modifier = Modifier.semantics { contentDescription = "Sample switch" },
+    )
+    AtomicTextField(
+        value = invalidName,
+        onValueChange = { invalidName = it },
+        label = "Invalid folder name",
+        errorText = if ('/' in invalidName) "A folder name cannot contain a slash." else null,
     )
     AtomicMeter(fraction = 0.32f, contentDescription = "Phone, 32 percent used")
     AtomicMeter(fraction = 0.90f, contentDescription = "SD card, 90 percent used, nearly full")
@@ -152,19 +179,23 @@ private fun CatalogColors() {
     val colors = Atomic.colors
     val samples =
         listOf(
-            "Accent" to colors.accent,
-            "Live" to colors.live,
-            "High usage" to colors.meterHigh,
-            "Error" to colors.error,
-            "Surface" to colors.surfaceInset,
+            "Accent" to colors.accentText,
+            "Green" to Color(AtomicFileTypeColors.icon(AtomicFileType.IMAGE, colors.isDark)),
+            "Orange" to colors.accent,
+            "Red" to colors.error,
+            "Blue" to Color(AtomicFileTypeColors.icon(AtomicFileType.DOCUMENT, colors.isDark)),
         )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
     ) {
         samples.forEach { (label, color) ->
-            Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4)) {
-                Box(Modifier.size(36.dp).background(color, AtomicShape.sm))
+            Column(
+                Modifier.width(96.dp).border(AtomicBorder.hair, colors.borderHair, AtomicShape.sm)
+                    .padding(AtomicSpacing.s12),
+                verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+            ) {
+                Box(Modifier.fillMaxWidth().height(AtomicSpacing.s44).background(color, AtomicShape.sm))
                 AtomicText(label, AtomicTextRole.MonoMeta)
             }
         }
@@ -173,16 +204,16 @@ private fun CatalogColors() {
 
 @Composable
 private fun CatalogFileFamilies() {
-    var selectedName by rememberSaveable { mutableStateOf("Field notes.pdf") }
+    var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
     val dark = Atomic.colors.isDark
     catalogFiles.forEach { (name, icon, family) ->
         AtomicFileRow(
             name = name,
             meta = family.name.lowercase().replaceFirstChar(Char::uppercase),
             icon = icon,
-            selectionMode = true,
+            selectionMode = selectedName != null,
             selected = selectedName == name,
-            onClick = { selectedName = name },
+            onClick = { selectedName = name.takeUnless { it == selectedName } },
             leading = {
                 AtomicIconTile(icon, tint = Color(AtomicFileTypeColors.icon(family, dark)))
             },
