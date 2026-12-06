@@ -107,7 +107,10 @@ class FileOptionsVisualCaptureTest {
         captureAndReturnHome("search_screen", "search")
     }
 
-    private fun captureAndReturnHome(tag: String, name: String) {
+    private fun captureAndReturnHome(
+        tag: String,
+        name: String,
+    ) {
         compose.onNodeWithTag(tag).assertIsDisplayed()
         captureScreen(name)
         compose.onNodeWithContentDescription("Back").performClick()
