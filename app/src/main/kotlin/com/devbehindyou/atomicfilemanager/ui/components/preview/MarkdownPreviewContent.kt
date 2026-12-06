@@ -5,8 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,56 +97,18 @@ private fun MarkdownDocumentContent(
     content: TextContent,
     modifier: Modifier,
 ) {
-    var isRenderedMode by remember { mutableStateOf(true) }
-    Column(modifier = modifier.fillMaxSize()) {
-        MarkdownHeaderBar(
-            lineCount = content.totalLinesCount,
-            isRendered = isRenderedMode,
-            onToggleMode = { isRenderedMode = it },
-        )
-        if (content.isTruncated) {
-            Text(
-                text = stringResource(R.string.markdown_preview_truncated),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
+    var isRenderedMode by rememberSaveable { mutableStateOf(true) }
+    MarkdownReadingLayout(
+        reading = isRenderedMode,
+        onModeChange = { isRenderedMode = it },
+        previewLines = content.totalLinesCount,
+        truncated = content.isTruncated,
+        modifier = modifier,
+    ) {
         if (isRenderedMode) {
             RenderedMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
         } else {
             RawMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MarkdownHeaderBar(
-    lineCount: Int,
-    isRendered: Boolean,
-    onToggleMode: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "$lineCount lines",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AtomicChip(label = "Rendered", selected = isRendered, onSelectedChange = { onToggleMode(true) })
-                AtomicChip(label = "Raw", selected = !isRendered, onSelectedChange = { onToggleMode(false) })
-            }
         }
     }
 }
