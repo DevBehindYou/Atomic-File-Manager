@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -114,11 +115,12 @@ class ArchiveInspectionDeviceTest {
     }
 
     @Test
-    fun encryptedArchiveReviewRetainsTheChosenFolderAndCanBeCancelled() {
+    fun encryptedArchiveReviewCanCreateAndSelectAFolderWithoutExtracting() {
         val app = compose.activity.application as AtomicApp
         val directory = Files.createTempDirectory(app.cacheDir.toPath(), "archive-review-").toFile()
         val source = File(directory, "review.zip")
         val chosenFolder = File(directory, "Selected destination")
+        val newFolder = File(chosenFolder, "New extraction folder")
         val password = "local-test-password"
         try {
             check(chosenFolder.mkdir())
@@ -144,17 +146,32 @@ class ArchiveInspectionDeviceTest {
             awaitEntry(chosenFolder.name)
             compose.onNodeWithText(chosenFolder.name).performScrollTo().performClick()
             awaitEnabled("Use this folder")
+            compose.onNodeWithContentDescription("New folder").performScrollTo().performClick()
+            compose.onNodeWithTag("cancel_create_folder_button").performScrollTo().performClick()
+            awaitEnabled("Use this folder")
+            assertEquals(emptySet<String>(), chosenFolder.list()?.toSet())
+
+            compose.onNodeWithContentDescription("New folder").performScrollTo().performClick()
+            awaitTag("new_folder_input")
+            compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("new_folder_input")))
+                .performTextInput(newFolder.name)
+            compose.onNodeWithTag("confirm_create_folder_button").performScrollTo().performClick()
+            awaitEnabled("Use this folder")
+            compose.onNodeWithTag("destination_path").assertTextContains(newFolder.name, substring = true)
+            assertTrue(newFolder.isDirectory)
             compose.onNodeWithContentDescription("Use this folder").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Review extraction").assertIsDisplayed()
-            awaitEntry(chosenFolder.name)
+            awaitEntry(newFolder.name)
             awaitEnabled("Extract here")
             compose.onNodeWithContentDescription("Cancel").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Review extraction").assertDoesNotExist()
             assertEquals(setOf(source.name, chosenFolder.name), directory.list()?.toSet())
-            assertEquals(emptySet<String>(), chosenFolder.list()?.toSet())
+            assertEquals(setOf(newFolder.name), chosenFolder.list()?.toSet())
+            assertEquals(emptySet<String>(), newFolder.list()?.toSet())
             assertArrayEquals(original, source.readBytes())
         } finally {
             assertTrue(source.delete() || !source.exists())
+            assertTrue("Unexpected outputs must be retained", newFolder.delete() || !newFolder.exists())
             assertTrue("Unexpected outputs must be retained", chosenFolder.delete() || !chosenFolder.exists())
             assertTrue("Unexpected outputs must be retained", directory.delete())
         }

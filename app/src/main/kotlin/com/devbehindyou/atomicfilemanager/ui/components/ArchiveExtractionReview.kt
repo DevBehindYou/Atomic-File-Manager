@@ -75,6 +75,7 @@ internal fun ArchiveExtractionReview(
                 true
             },
             onDismiss = { choosingFolder = false },
+            allowNewFolder = true,
         )
         return
     }

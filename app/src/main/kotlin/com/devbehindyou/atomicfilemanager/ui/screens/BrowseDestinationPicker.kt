@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.devbehindyou.atomicfilemanager.AppContainer
 import com.devbehindyou.atomicfilemanager.AtomicApp
 import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
@@ -38,13 +39,18 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpa
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFileRow
 import com.devbehindyou.atomicfilemanager.core.designsystem.organisms.AtomicSheet
+import com.devbehindyou.atomicfilemanager.domain.model.FileError
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
 import com.devbehindyou.atomicfilemanager.domain.model.FileNodeId
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
+import com.devbehindyou.atomicfilemanager.domain.model.StorageType
 import com.devbehindyou.atomicfilemanager.domain.model.StorageVolumeInfo
 import com.devbehindyou.atomicfilemanager.ui.components.BreadcrumbItem
+import com.devbehindyou.atomicfilemanager.ui.components.NewFolderDialog
 import com.devbehindyou.atomicfilemanager.ui.util.FileUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun BrowseDestinationPicker(
@@ -87,6 +93,7 @@ internal fun DirectoryDestinationPicker(
     accepts: (FileNode?, FileNodeId) -> Boolean,
     onConfirm: (FileNodeId) -> Boolean,
     onDismiss: () -> Unit,
+    allowNewFolder: Boolean = false,
     intro: @Composable () -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as AtomicApp
@@ -96,6 +103,9 @@ internal fun DirectoryDestinationPicker(
     var attempt by remember { mutableIntStateOf(0) }
     var checking by remember { mutableStateOf(false) }
     var confirmFailed by remember { mutableStateOf(false) }
+    var newFolderParent by remember { mutableStateOf<FileNode?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var creationError by remember { mutableStateOf<String?>(null) }
     val destination = FileNodeId(path.last().path)
     val currentVolume = currentStorageVolume(volumes, destination, path)
     val available = volumes.filter { it.isMounted && it.rootNodeId != null && !it.requiresGrant }
@@ -103,6 +113,39 @@ internal fun DirectoryDestinationPicker(
     fun changePath(next: List<BreadcrumbItem>) {
         path = next
         confirmFailed = false
+    }
+
+    val parent = newFolderParent
+    if (parent != null) {
+        val removable = parent.storageType == StorageType.SD_CARD || parent.storageType == StorageType.USB
+        NewFolderDialog(
+            onDismiss = { newFolderParent = null },
+            parentName = parent.displayName,
+            removable = removable,
+            submitting = creating,
+            creationError = creationError,
+            onConfirm = { name ->
+                if (!creating) {
+                    creating = true
+                    creationError = null
+                    scope.launch {
+                        try {
+                            when (val result = createLocalDestination(container, parent.id, name, accepts)) {
+                                is FileResult.Success -> {
+                                    val created = result.value
+                                    changePath(path + BreadcrumbItem(created.displayName, created.id.raw))
+                                    newFolderParent = null
+                                }
+                                is FileResult.Failure -> creationError = result.error.browseMessage()
+                            }
+                        } finally {
+                            creating = false
+                        }
+                    }
+                }
+            },
+        )
+        return
     }
 
     AtomicSheet(label = title, onDismiss = onDismiss) {
@@ -156,6 +199,17 @@ internal fun DirectoryDestinationPicker(
                 }
                 value = DestinationFolders(folders.values.toList(), failed)
             }
+            if (allowNewFolder && folder != null && canCreateLocalDestination(container, destination)) {
+                AtomicButton(
+                    stringResource(R.string.archive_destination_new_folder),
+                    onClick = {
+                        creationError = null
+                        newFolderParent = folder
+                    },
+                    enabled = !checking && accepts(folder, destination),
+                    variant = AtomicButtonVariant.Ghost,
+                )
+            }
             DestinationFolderList(listing, enabled = !checking, onRetry = { attempt++ }) { next ->
                 changePath(path + BreadcrumbItem(next.displayName, next.id.raw))
             }
@@ -187,6 +241,40 @@ internal fun DirectoryDestinationPicker(
         }
     }
 }
+
+private fun canCreateLocalDestination(
+    container: AppContainer,
+    id: FileNodeId,
+): Boolean =
+    id.prefix == FileNodeId.Prefix.FILE && container.storageBackendSelector.forNode(id).capabilities.canCreate
+
+private suspend fun createLocalDestination(
+    container: AppContainer,
+    parent: FileNodeId,
+    name: String,
+    accepts: (FileNode?, FileNodeId) -> Boolean,
+): FileResult<FileNode> =
+    withContext(Dispatchers.IO) {
+        try {
+            val verified = (container.getNodeUseCase(parent) as? FileResult.Success)?.value
+            if (!canCreateLocalDestination(container, parent) || !accepts(verified, parent)) {
+                return@withContext FileResult.Failure(FileError.InvalidDestination(name))
+            }
+            when (val result = container.createDirectoryUseCase(parent, name)) {
+                is FileResult.Failure -> result
+                is FileResult.Success -> {
+                    val created = result.value
+                    if (created.id != parent && created.parentId == parent && accepts(created, created.id)) {
+                        result
+                    } else {
+                        FileResult.Failure(FileError.InvalidDestination(name))
+                    }
+                }
+            }
+        } catch (_: SecurityException) {
+            FileResult.Failure(FileError.AccessDenied(name))
+        }
+    }
 
 internal fun canUseDestination(
     folder: FileNode?,
