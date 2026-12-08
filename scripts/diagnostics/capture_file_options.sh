@@ -40,7 +40,7 @@ if [[ "$viewport" == landscape ]]; then
 fi
 
 states=(home tasks storage analysis settings files file-options view sort filter filter-end
-  catalog-actions catalog-controls catalog-semantic-colors catalog-file-families catalog-feedback
+  catalog-actions catalog-controls catalog-semantic-colors catalog-semantic-colors-end catalog-file-families catalog-feedback
   catalog-commands catalog-popup catalog-additional-states)
 state_crop() {
   case "$1" in

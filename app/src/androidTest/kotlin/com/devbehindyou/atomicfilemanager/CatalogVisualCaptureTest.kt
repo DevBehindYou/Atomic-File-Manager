@@ -46,6 +46,10 @@ class CatalogVisualCaptureTest {
         sections.forEach { (label, file) ->
             compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
             capture(file)
+            if (file == "catalog-semantic-colors") {
+                compose.onNodeWithText("Blue").performScrollTo().assertIsDisplayed()
+                capture("catalog-semantic-colors-end")
+            }
         }
 
         compose.onNodeWithText("A folder name cannot contain a slash.").performScrollTo().assertIsDisplayed()
