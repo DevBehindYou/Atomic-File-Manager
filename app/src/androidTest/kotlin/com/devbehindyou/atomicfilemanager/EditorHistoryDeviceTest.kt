@@ -3,6 +3,7 @@ package com.devbehindyou.atomicfilemanager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
@@ -94,6 +96,7 @@ class EditorHistoryDeviceTest {
                     compose.onAllNodesWithTag("text_editor_field").fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithTag("text_editor_field").assertTextEquals(original)
+                compose.onNodeWithText(context.getString(R.string.editor_document_text)).assertIsDisplayed()
                 compose.onNodeWithContentDescription(context.getString(R.string.editor_undo)).assertIsNotEnabled()
                 compose.onNodeWithContentDescription(context.getString(R.string.editor_redo)).assertIsNotEnabled()
                 compose.onNodeWithTag("text_editor_field").performTextInputSelection(TextRange(1, 3))

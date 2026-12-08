@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -47,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
@@ -66,6 +71,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButt
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextField
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicTypography
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
@@ -151,9 +157,10 @@ internal fun TextEditorSessionDialog(
         BackHandler(onBack = close)
         Column(
             Modifier.fillMaxSize().background(Atomic.colors.background).imePadding().testTag("text_editor"),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(
+                Modifier.widthIn(max = 780.dp).fillMaxWidth().padding(
                     start = AtomicSpacing.s10,
                     end = AtomicSpacing.s16,
                     top = AtomicSpacing.s4,
@@ -176,7 +183,7 @@ internal fun TextEditorSessionDialog(
                             state.saveError != null -> EditorText.saveFailed(checkNotNull(state.saveError))
                             else -> EditorText.meta(state.format, state.dirty)
                         }
-                    AtomicText(status, AtomicTextRole.MonoMeta, maxLines = 1)
+                    AtomicText(status, AtomicTextRole.MonoMeta, maxLines = 2)
                 }
                 AtomicButton(
                     stringResource(if (state.saving) R.string.editor_saving else R.string.editor_save),
@@ -200,10 +207,14 @@ internal fun TextEditorSessionDialog(
                         )
                     }
                 state.format != null -> {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = AtomicSpacing.s16, vertical = AtomicSpacing.s4),
+                    FlowRow(
+                        modifier =
+                            Modifier.widthIn(max = 780.dp).fillMaxWidth().padding(
+                                horizontal = AtomicSpacing.s16,
+                                vertical = AtomicSpacing.s8,
+                            ),
                         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
                     ) {
                         AtomicIconButton(
                             AtomicIcons.Undo,
@@ -229,16 +240,28 @@ internal fun TextEditorSessionDialog(
                         )
                     }
                     if (findOpen) FindBar(state.value, enabled = !state.saving, onChange = session::edit)
-                    AtomicDivider()
-                    EditorBody(
-                        state.value,
-                        wrap,
-                        readOnly = state.saving,
-                        onChange = session::edit,
-                        onUndo = session::undo,
-                        onRedo = session::redo,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(
+                        Modifier.weight(1f).widthIn(max = 780.dp).fillMaxWidth().padding(
+                            horizontal = AtomicSpacing.s16,
+                            vertical = AtomicSpacing.s8,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+                    ) {
+                        AtomicText(stringResource(R.string.editor_document_text), AtomicTextRole.BodySecondary)
+                        EditorBody(
+                            state.value,
+                            wrap,
+                            readOnly = state.saving,
+                            onChange = session::edit,
+                            onUndo = session::undo,
+                            onRedo = session::redo,
+                            modifier =
+                                Modifier.weight(1f)
+                                    .clip(AtomicShape.md)
+                                    .background(Atomic.colors.surfaceCard)
+                                    .border(1.dp, Atomic.colors.borderStrong, AtomicShape.md),
+                        )
+                    }
                 }
             }
         }
@@ -348,7 +371,7 @@ private fun FindBar(
     val selected = matches.indexOfFirst { it.first == value.selection.min && it.last + 1 == value.selection.max }
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtomicSpacing.s16),
+        Modifier.widthIn(max = 780.dp).fillMaxWidth().padding(horizontal = AtomicSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s6),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {

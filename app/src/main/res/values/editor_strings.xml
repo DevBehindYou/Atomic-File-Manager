@@ -9,6 +9,7 @@
     <string name="editor_redo">Redo</string>
     <string name="editor_find">Find</string>
     <string name="editor_wrap">Wrap</string>
+    <string name="editor_document_text">Document text</string>
     <string name="editor_unsaved">Unsaved changes</string>
     <string name="editor_discard_question">Close without saving?</string>
     <string name="editor_discard_detail">Your changes to “%1$s” will be lost.</string>
