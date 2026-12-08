@@ -2,13 +2,22 @@ package com.devbehindyou.atomicfilemanager
 
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.devbehindyou.atomicfilemanager.core.designsystem.preview.AtomicComponentCatalog
 import org.junit.Rule
@@ -38,6 +47,18 @@ class CatalogVisualCaptureTest {
             compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
             capture(file)
         }
+
+        compose.onNodeWithText("A folder name cannot contain a slash.").performScrollTo().assertIsDisplayed()
+        capture("catalog-additional-states")
+
+        val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("catalog_sample_text")))
+        input.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        val unselected = SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected)
+        val file = compose.onNodeWithText("Field notes.pdf").performScrollTo()
+        file.assert(unselected)
+        file.performClick().assertIsSelected()
+        file.performClick().assert(unselected)
 
         compose.onNodeWithContentDescription("Unavailable").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithContentDescription("Open command sheet").performScrollTo().performClick()
