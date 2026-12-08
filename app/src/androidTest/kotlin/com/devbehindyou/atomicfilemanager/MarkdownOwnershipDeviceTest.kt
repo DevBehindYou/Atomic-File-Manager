@@ -3,6 +3,7 @@ package com.devbehindyou.atomicfilemanager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -83,8 +84,15 @@ class MarkdownOwnershipDeviceTest {
                 awaitText("Native original")
                 assertEquals(2, reads.get())
                 assertArrayEquals(original, source.readBytes())
-                compose.onNodeWithContentDescription("Raw").performClick()
+                val reading = compose.onNodeWithContentDescription(context.getString(R.string.markdown_reading_mode))
+                val raw = compose.onNodeWithContentDescription(context.getString(R.string.markdown_raw_mode))
+                reading.assertIsSelected()
+                raw.performClick().assertIsSelected()
                 awaitText("# Native original")
+                reading.performClick().assertIsSelected()
+                awaitText("Native original")
+                assertEquals("Switching presentation does not read the source again", 2, reads.get())
+                raw.performClick().assertIsSelected()
 
                 val revised = "# Native revised".toByteArray()
                 source.writeBytes(revised)

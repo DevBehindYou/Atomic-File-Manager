@@ -45,3 +45,7 @@ No new renderer, CommonMark/GFM support, asset/link handling, WebView, network r
 ## Scoped acceptance, 6 November 2026
 
 Retry, source revision and Raw disclosure passed host, emulator and physical phone checks. PR #89 merged into feature integration as `bf2f1ae`. Cross-revision restoration and full MD1–MD5 acceptance remain open. [Validation record](../testing/MARKDOWN_OWNERSHIP_CANDIDATE.md)
+
+## Native Reading presentation
+
+The viewer frames the existing renderer in a width-limited reading card and exposes accessible Reading and Raw tabs. The selected mode survives activity recreation within the owned preview, and changing mode does not reopen the source. The truncated-preview notice is visible in both modes. The line label describes previewed lines. The parser and asset policy are unchanged. Native validation and full visual acceptance remain open.
