@@ -67,7 +67,7 @@ internal fun AtomicComponentCatalog(darkTheme: Boolean) {
                     .fillMaxWidth()
                     .background(Atomic.colors.background)
                     .verticalScroll(rememberScrollState())
-                    .padding(AtomicSpacing.s16),
+                    .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s16),
         ) {
             AtomicText("Component catalogue", AtomicTextRole.DisplayTitle)
@@ -91,7 +91,7 @@ private fun CatalogSection(
             Modifier
                 .fillMaxWidth()
                 .background(Atomic.colors.surfaceCard, AtomicShape.lg)
-                .padding(AtomicSpacing.s16),
+                .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
     ) {
         AtomicText(title, AtomicTextRole.DisplayCard)
