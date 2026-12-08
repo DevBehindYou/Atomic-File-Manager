@@ -208,10 +208,11 @@ internal fun TextEditorSessionDialog(
                     }
                 state.format != null -> {
                     FlowRow(
-                        modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().padding(
-                            horizontal = AtomicSpacing.s16,
-                            vertical = AtomicSpacing.s8,
-                        ),
+                        modifier =
+                            Modifier.widthIn(max = 780.dp).fillMaxWidth().padding(
+                                horizontal = AtomicSpacing.s16,
+                                vertical = AtomicSpacing.s8,
+                            ),
                         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
                         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
                     ) {
