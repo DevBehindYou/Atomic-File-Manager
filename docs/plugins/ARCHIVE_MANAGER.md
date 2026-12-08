@@ -52,4 +52,6 @@ Duplicate-path rejection and inspection cancellation passed host checks. The FIL
 
 The contents card shows the real inspected entry count. Browse explicit and implicit folders one level at a time, move up with the button or Back, and open individual entry details. The detail sheet retains the original archive path and reports the inspected size metadata. Folder grouping only affects display. It does not feed paths to the extraction engine.
 
-The archive extraction review defaults to the parent folder and can select another existing destination through the shared folder picker. The review validates folder identity and writable, rename-capable access before queuing extraction. Selecting a folder alone writes nothing. Creating a new extraction folder, wider provider validation and visual acceptance remain open.
+The archive extraction review defaults to the parent folder and can select another existing destination through the shared folder picker. The review validates folder identity and writable, rename-capable access before queuing extraction. On a writable local destination, New folder opens the existing filename validation form. Confirming creation makes the folder and opens it in the picker. Extract here remains a separate confirmation. A previously created folder stays in place if the user cancels extraction.
+
+- **7 December 2026:** Added explicit local destination creation to the extraction review. No archive-format or engine changes. Automatic destination staging, wider provider validation and the visual matrix remain open.

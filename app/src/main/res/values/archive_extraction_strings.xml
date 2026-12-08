@@ -12,4 +12,5 @@
     <string name="archive_extraction_requested">Extraction requested</string>
     <string name="archive_extraction_source_changed">The archive changed. Reopen it before extracting.</string>
     <string name="archive_extraction_destination_changed">The destination changed or is no longer writable. Close this review and try again.</string>
+    <string name="archive_destination_new_folder">New folder</string>
 </resources>

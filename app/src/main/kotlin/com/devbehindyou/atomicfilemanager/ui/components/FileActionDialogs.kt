@@ -44,12 +44,17 @@ fun NewFolderDialog(
     parentName: String? = null,
     /** The folder is on a USB drive or SD card, so FAT/exFAT name rules apply. */
     removable: Boolean = false,
+    submitting: Boolean = false,
+    creationError: String? = null,
 ) {
     var folderName by rememberSaveable { mutableStateOf("") }
     var touched by rememberSaveable { mutableStateOf(false) }
     val error = fileNameError(folderName, removable)
 
-    AtomicSheet(label = if (parentName != null) "New folder in /$parentName" else "New folder", onDismiss = onDismiss) {
+    AtomicSheet(
+        label = if (parentName != null) "New folder in /$parentName" else "New folder",
+        onDismiss = { if (!submitting) onDismiss() },
+    ) {
         AtomicTextField(
             value = folderName,
             onValueChange = {
@@ -58,19 +63,21 @@ fun NewFolderDialog(
             },
             label = "Name",
             placeholder = "Tickets 2026",
-            errorText = if (touched) error else null,
+            errorText = if (touched && error != null) error else creationError,
+            enabled = !submitting,
             modifier = Modifier.fillMaxWidth().testTag("new_folder_input"),
         )
         AtomicButton(
             "Create folder",
             onClick = { if (error == null) onConfirm(folderName.trim()) },
-            enabled = error == null,
+            enabled = error == null && !submitting,
             modifier = Modifier.fillMaxWidth().testTag("confirm_create_folder_button"),
         )
         AtomicButton(
             "Cancel",
             onClick = onDismiss,
             variant = AtomicButtonVariant.Ghost,
+            enabled = !submitting,
             modifier = Modifier.fillMaxWidth().testTag("cancel_create_folder_button"),
         )
     }
