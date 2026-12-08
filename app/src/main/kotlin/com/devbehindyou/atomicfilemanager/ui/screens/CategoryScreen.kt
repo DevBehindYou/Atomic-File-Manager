@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -162,11 +165,12 @@ fun CategoryScreen(
                     )
                 }
             } else {
-                CategoryMessage(
+                CollectionMessage(
                     title = "This collection needs storage access",
                     detail = "Allow access to find ${collection.title.lowercase()} in shared storage.",
                     action = "Review access",
                     onAction = onGrantAccess,
+                    icon = AtomicIcons.Files,
                 )
             }
         }
@@ -189,7 +193,7 @@ private fun CategoryFeedback(
     }
     when {
         scanFailed ->
-            CategoryMessage(
+            CollectionMessage(
                 title = "This collection could not load",
                 detail = "Try again to check the available storage.",
                 action = "Try again",
@@ -200,7 +204,7 @@ private fun CategoryFeedback(
             AtomicLoading(label)
         }
         visibleCount == 0 ->
-            CategoryMessage(
+            CollectionMessage(
                 title =
                     when {
                         query.isNotBlank() -> "No matching files"
@@ -291,11 +295,12 @@ private fun CategoryFileTile(
 }
 
 @Composable
-private fun CategoryMessage(
+internal fun CollectionMessage(
     title: String,
     detail: String,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    icon: ImageVector? = null,
 ) {
     Column(
         Modifier.fillMaxWidth().heightIn(min = 260.dp).padding(vertical = 36.dp, horizontal = AtomicSpacing.s10)
@@ -303,6 +308,14 @@ private fun CategoryMessage(
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(36.dp),
+                tint = Atomic.colors.contentSecondary,
+            )
+        }
         AtomicText(title, AtomicTextRole.DisplayCard, textAlign = TextAlign.Center)
         AtomicText(detail, AtomicTextRole.BodySecondary, textAlign = TextAlign.Center)
         if (action != null && onAction != null) AtomicButton(action, onClick = onAction)

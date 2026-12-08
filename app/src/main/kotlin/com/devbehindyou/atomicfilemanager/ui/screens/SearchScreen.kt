@@ -132,9 +132,10 @@ fun SearchScreen(
             when {
                 query.isBlank() -> {
                     item {
-                        AtomicEmptyState(
-                            message = "What are you looking for?",
+                        CollectionMessage(
+                            title = "What are you looking for?",
                             detail = "Search file names across accessible storage.",
+                            icon = AtomicIcons.Files,
                         )
                     }
                 }

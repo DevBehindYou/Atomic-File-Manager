@@ -31,7 +31,6 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
-import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicEmptyState
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFileRow
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicPushedHeader
 import com.devbehindyou.atomicfilemanager.core.designsystem.organisms.AtomicSheet
@@ -144,9 +143,10 @@ internal fun RecentlyOpenedHistory(
             entries == null -> item(key = "history-loading") { AtomicLoading("Loading history…") }
             entries.isEmpty() ->
                 item(key = "history-empty") {
-                    AtomicEmptyState(
-                        message = "No files opened yet",
+                    CollectionMessage(
+                        title = "No files opened yet",
                         detail = "Files you open in Atomic will appear here.",
+                        icon = AtomicIcons.Files,
                     )
                 }
             else ->
