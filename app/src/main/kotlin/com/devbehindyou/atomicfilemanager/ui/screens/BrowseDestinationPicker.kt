@@ -245,8 +245,7 @@ internal fun DirectoryDestinationPicker(
 private fun canCreateLocalDestination(
     container: AppContainer,
     id: FileNodeId,
-): Boolean =
-    id.prefix == FileNodeId.Prefix.FILE && container.storageBackendSelector.forNode(id).capabilities.canCreate
+): Boolean = id.prefix == FileNodeId.Prefix.FILE && container.storageBackendSelector.forNode(id).capabilities.canCreate
 
 private suspend fun createLocalDestination(
     container: AppContainer,
