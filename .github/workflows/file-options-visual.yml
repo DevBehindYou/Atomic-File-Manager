@@ -20,6 +20,8 @@ on:
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/CategoryScreen.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/HomeScreen.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/OperationsScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/PinnedLocationsScreen.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/RecentlyOpenedScreen.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/SearchScreen.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/SettingsNavigation.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/screens/StorageIntelligenceScreen.kt'

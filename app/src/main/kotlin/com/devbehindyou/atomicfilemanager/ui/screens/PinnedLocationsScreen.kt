@@ -38,7 +38,6 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVa
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
-import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSize
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
@@ -101,15 +100,13 @@ internal fun PinnedLocationsList(
         }
         if (favourites?.isEmpty() == true) {
             item(key = "empty") {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .background(Atomic.colors.surfaceCard, AtomicShape.lg)
-                        .padding(AtomicSpacing.s16),
-                    verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
-                ) {
-                    AtomicText("No pinned locations", AtomicTextRole.DisplayCard)
-                    AtomicText("Pin files or folders from Files to keep them here.", AtomicTextRole.BodySecondary)
-                }
+                CollectionMessage(
+                    title = "No pinned locations",
+                    detail = "Pin files or folders from Files to keep them here.",
+                    action = "Browse files",
+                    onAction = onBrowseFiles,
+                    icon = AtomicIcons.Files,
+                )
             }
         }
         items(favourites.orEmpty(), key = { "pin:${it.id.raw}" }) { favourite ->
@@ -121,8 +118,10 @@ internal fun PinnedLocationsList(
                 onOpenFile = onOpenFile,
             )
         }
-        item(key = "browse") {
-            AtomicButton("Browse files", onClick = onBrowseFiles, variant = AtomicButtonVariant.Ghost)
+        if (favourites?.isEmpty() != true) {
+            item(key = "browse") {
+                AtomicButton("Browse files", onClick = onBrowseFiles, variant = AtomicButtonVariant.Ghost)
+            }
         }
     }
 }

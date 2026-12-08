@@ -214,4 +214,5 @@ Current R06 evidence
 ### Collection landing states, 8 December 2026
 
 - At 800 dp in light theme and normal text, Documents already centered its access prompt and orange action. It lacked the reference's folder icon. Search showed its idle prompt in a bordered card instead of the centered icon and text. Both now use the same centered message with a folder icon.
+- Recently opened and Pinned locations also displayed their empty messages as cards. They now use the centered layout. Recently opened keeps truthful first-use copy. Pinned locations offers the existing Browse files action because this screen manages shortcuts, and the prototype's generic New folder action expects a folder destination.
 - Search retains its native type filters and focus. Documents retains its actual access flow. Expanded navigation and populated and recovery state comparisons remain open. [Baseline captures](https://github.com/DevBehindYou/Atomic-File-Manager/actions/runs/47704212183)
