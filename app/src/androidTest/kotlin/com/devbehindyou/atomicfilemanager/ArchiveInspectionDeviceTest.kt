@@ -140,6 +140,15 @@ class ArchiveInspectionDeviceTest {
             awaitTag("archive_extract")
             compose.onNodeWithTag("archive_extract").performClick()
             compose.onNodeWithContentDescription("Review extraction").assertIsDisplayed()
+            val leading = compose.onNodeWithTag("archive_review_leading").fetchSemanticsNode().boundsInRoot
+            val trailing = compose.onNodeWithTag("archive_review_trailing").fetchSemanticsNode().boundsInRoot
+            val title = compose.onNodeWithTag("archive_review_heading").fetchSemanticsNode().boundsInRoot
+            assertEquals(
+                "Extraction review title is centered",
+                (leading.right + trailing.left) / 2f,
+                title.center.x,
+                1f,
+            )
             awaitEntry(directory.name)
             awaitEnabled("Extract here")
             compose.onNodeWithContentDescription("Choose extraction folder").performScrollTo().performClick()
@@ -164,6 +173,9 @@ class ArchiveInspectionDeviceTest {
             awaitEntry(newFolder.name)
             awaitEnabled("Extract here")
             compose.onNodeWithContentDescription("Cancel").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Review extraction").assertDoesNotExist()
+            compose.onNodeWithTag("archive_extract").performClick()
+            compose.onNodeWithContentDescription("Close extraction review").assertIsDisplayed().performClick()
             compose.onNodeWithContentDescription("Review extraction").assertDoesNotExist()
             assertEquals(setOf(source.name, chosenFolder.name), directory.list()?.toSet())
             assertEquals(setOf(newFolder.name), chosenFolder.list()?.toSet())

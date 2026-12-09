@@ -50,6 +50,8 @@ Duplicate-path rejection and inspection cancellation passed host checks. The FIL
 
 ### Native revamp archive browser
 
+- The extraction review uses a centered title with a visible Close button, a grouped destination label and picker, and wrapping footer actions. Its native journey checks the title alignment and both dismissal controls while retaining the original archive and any explicitly created folder.
+
 The contents card shows the real inspected entry count. Browse explicit and implicit folders one level at a time, move up with the button or Back, and open individual entry details. The detail sheet retains the original archive path and reports the inspected size metadata. Folder grouping only affects display. It does not feed paths to the extraction engine.
 
 The archive extraction review defaults to the parent folder and can select another existing destination through the shared folder picker. The review validates folder identity and writable, rename-capable access before queuing extraction. On a writable local destination, New folder opens the existing filename validation form. Confirming creation makes the folder and opens it in the picker. Extract here remains a separate confirmation. A previously created folder stays in place if the user cancels extraction.
