@@ -146,7 +146,7 @@ private fun ArchiveRows(
                             if (file == null) {
                                 stringResource(R.string.archive_folder_entry)
                             } else {
-                                FileUtils.formatBytes(file.uncompressedSize)
+                                archiveEntrySize(file.uncompressedSize)
                             },
                         icon = if (file == null) AtomicIcons.FolderOpen else AtomicIcons.Document,
                         onClick = { onSelect(row) },
@@ -166,9 +166,13 @@ private fun ArchiveEntryDetails(
         AtomicFactSheet(
             listOf(
                 AtomicFact(stringResource(R.string.archive_entry_path), file.path, monoValue = true),
-                AtomicFact(stringResource(R.string.archive_entry_size), FileUtils.formatBytes(file.uncompressedSize)),
-                AtomicFact(stringResource(R.string.archive_packed_size), FileUtils.formatBytes(file.compressedSize)),
+                AtomicFact(stringResource(R.string.archive_entry_size), archiveEntrySize(file.uncompressedSize)),
+                AtomicFact(stringResource(R.string.archive_packed_size), archiveEntrySize(file.compressedSize)),
             ),
         )
     }
 }
+
+@Composable
+private fun archiveEntrySize(size: Long?): String =
+    size?.let(FileUtils::formatBytes) ?: stringResource(R.string.archive_size_unavailable)
