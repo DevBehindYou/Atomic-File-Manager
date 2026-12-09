@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
@@ -39,11 +41,20 @@ class ViewerVisualCaptureTest {
 
     @Test
     fun capturesEditorDocument() {
-        withFixture("equipment.js", { writeText("// Expedition notes\nconst destination = \"North ridge\";\n") }) { file, _ ->
+        withFixture(
+            "equipment.js",
+            { writeText("// Expedition notes\nconst destination = \"North ridge\";\n") },
+        ) { file, _ ->
             TextEditorDialog(file, onDismiss = {})
         }.use {
-            compose.waitUntil(15_000) { compose.onAllNodesWithTag("text_editor_field").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("text_editor_field").fetchSemanticsNodes().isNotEmpty()
+            }
             capture("viewer-editor")
+            compose.onNodeWithTag("text_editor_field").performTextInput("// Draft\n")
+            compose.onNodeWithContentDescription("Close editor").performClick()
+            compose.onNodeWithContentDescription("Close without saving?").assertIsDisplayed()
+            capture("viewer-editor-dirty-exit")
         }
     }
 
@@ -79,6 +90,9 @@ class ViewerVisualCaptureTest {
             compose.onNodeWithTag("archive_extract").assertIsDisplayed().performClick()
             compose.onNodeWithContentDescription("Review extraction").assertIsDisplayed()
             capture("viewer-archive-review")
+            compose.onNodeWithContentDescription("Choose extraction folder").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Use this folder").assertExists()
+            capture("viewer-archive-destination")
         }
     }
 
@@ -91,10 +105,11 @@ class ViewerVisualCaptureTest {
         val app = compose.activity.application as AtomicApp
         val directory = Files.createTempDirectory(app.cacheDir.toPath(), "revamp-viewer-").toFile()
         val source = File(directory, filename)
-        val cleanup = AutoCloseable {
-            check(source.delete() || !source.exists())
-            check(directory.delete())
-        }
+        val cleanup =
+            AutoCloseable {
+                check(source.delete() || !source.exists())
+                check(directory.delete())
+            }
         try {
             source.write()
             val node = runBlocking { FileSystemBackend(app).getNode(FileNodeId.file(source.absolutePath)) }
@@ -114,7 +129,9 @@ class ViewerVisualCaptureTest {
     }
 
     private fun awaitText(text: String) {
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun capture(name: String) {

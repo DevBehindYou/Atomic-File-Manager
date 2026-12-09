@@ -50,7 +50,8 @@ state_crop() {
     *) echo surface ;;
   esac
 }
-states+=(viewer-editor viewer-markdown-reading viewer-markdown-raw viewer-archive-entries viewer-archive-review)
+states+=(viewer-editor viewer-editor-dirty-exit viewer-markdown-reading viewer-markdown-raw
+  viewer-archive-entries viewer-archive-review viewer-archive-destination)
 for theme in light dark; do
   if [[ "$theme" == dark ]]; then
     adb shell cmd uimode night yes
@@ -109,6 +110,6 @@ for theme in light dark; do
     catalog_count="$(sha256sum "$variant/"catalog-{actions,commands,popup}.png | cut -d ' ' -f 1 | sort -u | wc -l)"
     [[ "$catalog_count" -eq 3 ]] || { echo "Missing or duplicate catalogue overlays in $variant" >&2; exit 1; }
     viewer_count="$(sha256sum "$variant/"viewer-*.png | cut -d ' ' -f 1 | sort -u | wc -l)"
-    [[ "$viewer_count" -eq 5 ]] || { echo "Missing or duplicate viewer images in $variant" >&2; exit 1; }
+    [[ "$viewer_count" -eq 7 ]] || { echo "Missing or duplicate viewer images in $variant" >&2; exit 1; }
   done
 done
