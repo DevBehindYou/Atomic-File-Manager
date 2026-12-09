@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +42,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicMeter
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicProgressBar
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicSlider
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicSwitch
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextField
@@ -156,7 +156,7 @@ private fun CatalogControls() {
         modifier = Modifier.testTag("catalog_sample_text"),
     )
     AtomicText("Sample range", AtomicTextRole.Body)
-    Slider(
+    AtomicSlider(
         value = range,
         onValueChange = { range = it },
         modifier = Modifier.semantics { contentDescription = "Sample range" },

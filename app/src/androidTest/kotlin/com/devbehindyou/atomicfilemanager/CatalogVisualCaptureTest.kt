@@ -2,6 +2,8 @@ package com.devbehindyou.atomicfilemanager
 
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -87,6 +90,12 @@ class CatalogVisualCaptureTest {
         input.assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "A folder name cannot contain a slash."))
         input.performTextReplacement("")
         input.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+
+        val range = compose.onNodeWithContentDescription("Sample range").performScrollTo()
+        range.performSemanticsAction(SemanticsActions.SetProgress) { update -> check(update(0.75f)) }
+        range.assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.75f, 0f..1f)),
+        )
     }
 
     private fun capture(name: String) {
