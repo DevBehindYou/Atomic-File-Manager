@@ -1,12 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Original 512px Stacked light artwork, inset to keep its corners inside adaptive masks. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetLeft="20%"
-    android:insetTop="20%"
-    android:insetRight="20%"
-    android:insetBottom="20%">
-    <bitmap
-        android:src="@drawable/atomic_launcher_stacked_light"
-        android:gravity="fill"
-        android:filter="false" />
-</inset>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/atomic_launcher_folder"
+    android:gravity="fill"
+    android:filter="true" />
