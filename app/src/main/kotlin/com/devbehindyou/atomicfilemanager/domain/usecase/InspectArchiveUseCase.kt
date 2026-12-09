@@ -16,8 +16,8 @@ data class ArchiveEntryInfo(
     val name: String,
     val path: String,
     val isDirectory: Boolean,
-    val uncompressedSize: Long,
-    val compressedSize: Long,
+    val uncompressedSize: Long?,
+    val compressedSize: Long?,
     val modifiedAt: Long,
 )
 
@@ -89,8 +89,8 @@ class InspectArchiveUseCase
                                         name = fileName.ifEmpty { entryName },
                                         path = entryName,
                                         isDirectory = header.isDirectory,
-                                        uncompressedSize = header.size.coerceAtLeast(0L),
-                                        compressedSize = header.compressedSize.coerceAtLeast(0L),
+                                        uncompressedSize = header.size.takeIf { it >= 0L },
+                                        compressedSize = header.compressedSize.takeIf { it >= 0L },
                                         modifiedAt = header.modifiedAt.coerceAtLeast(0L),
                                     ),
                                 )

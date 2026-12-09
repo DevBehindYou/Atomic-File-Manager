@@ -50,6 +50,8 @@ Duplicate-path rejection and inspection cancellation passed host checks. The FIL
 
 ### Native revamp archive browser
 
+- **9 December 2026:** P31 visual evidence showed a nonempty streamed ZIP entry as 0 B when its local header omitted size metadata. Inspection now preserves unavailable sizes. The row and detail sheet show Size unavailable, while a known empty entry still shows 0 B. Coverage uses a deflated and stored ZIP and the native archive capture fixture.
+
 The contents card shows the real inspected entry count. Browse explicit and implicit folders one level at a time, move up with the button or Back, and open individual entry details. The detail sheet retains the original archive path and reports the inspected size metadata. Folder grouping only affects display. It does not feed paths to the extraction engine.
 
 The archive extraction review defaults to the parent folder and can select another existing destination through the shared folder picker. The review validates folder identity and writable, rename-capable access before queuing extraction. Selecting a folder alone writes nothing. Creating a new extraction folder, wider provider validation and visual acceptance remain open.

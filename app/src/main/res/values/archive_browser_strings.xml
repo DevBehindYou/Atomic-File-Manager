@@ -12,4 +12,5 @@
     <string name="archive_entry_path">Path in archive</string>
     <string name="archive_entry_size">Size</string>
     <string name="archive_packed_size">Packed size</string>
+    <string name="archive_size_unavailable">Size unavailable</string>
 </resources>

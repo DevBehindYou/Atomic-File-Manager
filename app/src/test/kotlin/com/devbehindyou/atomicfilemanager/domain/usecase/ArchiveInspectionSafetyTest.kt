@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
@@ -57,6 +58,33 @@ class ArchiveInspectionSafetyTest {
             assertEquals(paths, result.value.map { it.path })
             assertEquals(listOf("readme.txt", "readme.txt", "empty"), result.value.map { it.name })
             assertTrue(result.value.last().isDirectory)
+        }
+
+    @Test
+    fun `streamed ZIP sizes stay unknown while an empty stored entry still has size zero`() =
+        runTest {
+            val bytes = ByteArrayOutputStream()
+            ZipOutputStream(bytes).use { archive ->
+                archive.putNextEntry(ZipEntry("streamed.txt"))
+                archive.write("fixture".toByteArray())
+                archive.closeEntry()
+                val empty =
+                    ZipEntry("empty.txt").apply {
+                        method = ZipEntry.STORED
+                        size = 0L
+                        compressedSize = 0L
+                        crc = 0L
+                    }
+                archive.putNextEntry(empty)
+                archive.closeEntry()
+            }
+            val source = source("sizes.zip", bytes.toByteArray())
+            val (streamed, empty) = (source.inspect(source.id) as FileResult.Success).value
+
+            assertNull(streamed.uncompressedSize)
+            assertNull(streamed.compressedSize)
+            assertEquals(0L, empty.uncompressedSize)
+            assertEquals(0L, empty.compressedSize)
         }
 
     @Test
