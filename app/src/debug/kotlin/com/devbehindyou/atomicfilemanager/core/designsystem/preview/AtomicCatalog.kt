@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,7 +36,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicCheckbox
-import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicChip
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicFilterPill
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
@@ -126,8 +128,16 @@ private fun CatalogControls() {
         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
     ) {
-        AtomicChip("Selected", selected = selected, onSelectedChange = { selected = it })
-        AtomicChip("Filter", selected = filter, onSelectedChange = { filter = it })
+        AtomicFilterPill(
+            "Selected",
+            selected,
+            Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { selected = it }),
+        )
+        AtomicFilterPill(
+            "Filter",
+            filter,
+            Modifier.toggleable(value = filter, role = Role.Checkbox, onValueChange = { filter = it }),
+        )
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         AtomicText("Checkbox", AtomicTextRole.Body, Modifier.weight(1f))
