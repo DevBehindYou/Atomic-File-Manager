@@ -42,12 +42,12 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicDivider
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicFilterPill
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicBorder
-import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSize
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicTypography
@@ -173,32 +173,17 @@ private fun SearchTypeChip(
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
-    val colors = Atomic.colors
     val label =
         when (option) {
             SearchFilter.ALL -> "All types"
             SearchFilter.DOCUMENTS -> "Documents"
             else -> option.title
         }
-    Box(
-        modifier =
-            Modifier
-                .heightIn(min = AtomicSize.touchTarget)
-                .clip(AtomicShape.pill)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .padding(vertical = AtomicSpacing.s4),
-        contentAlignment = Alignment.Center,
-    ) {
-        AtomicText(
-            label,
-            AtomicTextRole.Name,
-            Modifier
-                .background(if (selected) colors.accent else colors.surfaceInset, AtomicShape.pill)
-                .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s6),
-            color = if (selected) colors.onAccent else colors.content,
-            maxLines = 1,
-        )
-    }
+    AtomicFilterPill(
+        label = label,
+        selected = selected,
+        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
+    )
 }
 
 @Composable

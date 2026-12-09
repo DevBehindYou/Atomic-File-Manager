@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -122,6 +123,35 @@ fun AtomicChip(
         ) {
             AtomicText(label, AtomicTextRole.MonoLabel, color = text, maxLines = 1)
         }
+    }
+}
+
+/** Filter appearance shared by radio filters and independent toggles. */
+@Composable
+internal fun AtomicFilterPill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = Atomic.colors
+    Box(
+        modifier =
+            Modifier
+                .heightIn(min = AtomicSize.touchTarget)
+                .clip(AtomicShape.pill)
+                .then(modifier)
+                .padding(vertical = AtomicSpacing.s4),
+        contentAlignment = Alignment.Center,
+    ) {
+        AtomicText(
+            label,
+            AtomicTextRole.Name,
+            Modifier
+                .background(if (selected) colors.accent else colors.surfaceInset, AtomicShape.pill)
+                .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s6),
+            color = if (selected) colors.onAccent else colors.content,
+            maxLines = 1,
+        )
     }
 }
 

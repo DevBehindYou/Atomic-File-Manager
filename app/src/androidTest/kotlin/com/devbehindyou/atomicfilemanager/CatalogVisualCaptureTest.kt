@@ -7,6 +7,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -56,6 +58,10 @@ class CatalogVisualCaptureTest {
         capture("catalog-additional-states")
 
         val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("catalog_sample_text")))
+        val filter = compose.onNodeWithText("Filter").performScrollTo()
+        filter.assertIsOff().performClick().assertIsOn()
+        filter.performClick().assertIsOff()
+        compose.onNodeWithText("Selected").assertIsOn()
         input.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
         val unselected = SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected)
