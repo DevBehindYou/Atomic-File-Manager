@@ -15,7 +15,7 @@ case "$viewport" in
 esac
 
 package=com.devbehindyou.atomicfilemanager
-test_classes="$package.FileOptionsVisualCaptureTest,$package.CatalogVisualCaptureTest"
+test_classes="$package.FileOptionsVisualCaptureTest,$package.CatalogVisualCaptureTest,$package.ViewerVisualCaptureTest"
 output="build/file-options-visual/$viewport"
 mkdir -p "$output"
 
@@ -46,9 +46,11 @@ state_crop() {
   case "$1" in
     file-options|view|sort|filter|filter-end) echo popup ;;
     catalog-*) echo full ;;
+    viewer-*) echo full ;;
     *) echo surface ;;
   esac
 }
+states+=(viewer-editor viewer-markdown-reading viewer-markdown-raw viewer-archive-entries viewer-archive-review)
 for theme in light dark; do
   if [[ "$theme" == dark ]]; then
     adb shell cmd uimode night yes
@@ -68,7 +70,7 @@ for theme in light dark; do
     done
     adb shell am instrument -w -e captureAtomicFileOptions true -e class "$test_classes" \
       "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$variant/instrumentation.log"
-    grep -Fq 'OK (2 tests)' "$variant/instrumentation.log"
+    grep -Fq 'OK (5 tests)' "$variant/instrumentation.log"
     for state in "${states[@]}"; do
       for extension in png txt; do
         remote_file="files/atomic-file-options-visual/$state.$extension"
@@ -106,5 +108,7 @@ for theme in light dark; do
     [[ "$surface_count" -eq 6 ]] || { echo "Duplicate surface images in $variant" >&2; exit 1; }
     catalog_count="$(sha256sum "$variant/"catalog-{actions,commands,popup}.png | cut -d ' ' -f 1 | sort -u | wc -l)"
     [[ "$catalog_count" -eq 3 ]] || { echo "Missing or duplicate catalogue overlays in $variant" >&2; exit 1; }
+    viewer_count="$(sha256sum "$variant/"viewer-*.png | cut -d ' ' -f 1 | sort -u | wc -l)"
+    [[ "$viewer_count" -eq 5 ]] || { echo "Missing or duplicate viewer images in $variant" >&2; exit 1; }
   done
 done

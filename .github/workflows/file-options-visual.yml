@@ -9,6 +9,7 @@ on:
       - 'app/src/androidTest/kotlin/com/devbehindyou/atomicfilemanager/FileOptionsVisualCaptureTest.kt'
       - 'app/src/androidTest/kotlin/com/devbehindyou/atomicfilemanager/CatalogVisualCaptureTest.kt'
       - 'app/src/androidTest/kotlin/com/devbehindyou/atomicfilemanager/RevampVisualCapture.kt'
+      - 'app/src/androidTest/kotlin/com/devbehindyou/atomicfilemanager/ViewerVisualCaptureTest.kt'
       - 'app/src/debug/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/preview/AtomicCatalog.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/MainActivity.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/organisms/AtomicNavigation.kt'
