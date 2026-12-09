@@ -2,6 +2,7 @@
 <resources>
     <string name="archive_extraction_action">Extract…</string>
     <string name="archive_extraction_review">Review extraction</string>
+    <string name="archive_extraction_close_review">Close extraction review</string>
     <string name="archive_extraction_destination">Destination</string>
     <string name="archive_extraction_choose_folder">Choose extraction folder</string>
     <string name="archive_extraction_use_folder">Use this folder</string>
