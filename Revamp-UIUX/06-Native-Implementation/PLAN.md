@@ -69,6 +69,8 @@ The 32 surfaces below include 31 product surfaces plus one test-only component c
 
 ## 4. Secondary surfaces and state coverage
 
+P29–P31 visual evidence uses generated app-private fixtures on the disposable emulator. The capture covers the editor document and dirty exit, Markdown reading and Raw, archive entries, extraction review and the destination picker in the existing four viewport profiles. These captures record the tested app tree and APK digests. Draft recovery, new archive destinations and full comparison remain open.
+
 Every page must inventory its reference `data-action` handlers before implementation. The following families must be wired and checked, not just their closed-state screenshot:
 
 1. File Options and View/Sort/Filter submenus, Show hidden On/Off, New folder, Manage hidden, expanded-width Dual pane. Persist selections and preserve clipboard/active pane.
