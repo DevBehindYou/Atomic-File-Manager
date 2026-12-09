@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +52,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVa
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicChip
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicSlider
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
@@ -318,7 +318,7 @@ internal fun PreviewTransportProgress(
     val total = totalMs.takeIf { it > 0 }?.let(FileUtils::formatDuration)
     Column(Modifier.fillMaxWidth()) {
         AtomicText("Playback position", AtomicTextRole.BodySecondary)
-        Slider(
+        AtomicSlider(
             value = sliderValue.coerceIn(0f, totalMs.toFloat().coerceAtLeast(1f)),
             onValueChange = onSeekChange,
             onValueChangeFinished = onSeekFinished,
