@@ -31,8 +31,8 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicTyp
 import com.devbehindyou.atomicfilemanager.core.designsystem.modifiers.focusRing
 
 /**
- * Text field (spec §9.5): white field, 2 dp ink border, mono caps label above, and an error
- * sentence below that says how to fix the problem. The value keeps its original case.
+ * Filled text field with a distinct focus ring and an error message below the input.
+ * The value keeps its original case.
  */
 @Composable
 fun AtomicTextField(
@@ -52,11 +52,12 @@ fun AtomicTextField(
     val colors = Atomic.colors
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val emphasized = focused || errorText != null
     val borderColor =
         when {
             errorText != null -> colors.error
             focused -> colors.accentText
-            else -> colors.borderStrong
+            else -> colors.contentSecondary
         }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s6)) {
         AtomicText(label, AtomicTextRole.MonoLabel)
@@ -82,8 +83,12 @@ fun AtomicTextField(
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = AtomicSize.touchTarget)
                             .focusRing(focused, colors.accentText, AtomicShape.radiusSm)
-                            .background(colors.surfaceCard, AtomicShape.sm)
-                            .border(AtomicBorder.control, borderColor, AtomicShape.sm)
+                            .background(if (emphasized) colors.surfaceCard else colors.surfaceInset, AtomicShape.sm)
+                            .border(
+                                if (emphasized) AtomicBorder.control else AtomicBorder.hair,
+                                borderColor,
+                                AtomicShape.sm,
+                            )
                             .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s12),
                     contentAlignment = Alignment.CenterStart,
                 ) {

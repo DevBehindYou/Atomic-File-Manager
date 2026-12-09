@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.devbehindyou.atomicfilemanager.core.designsystem.preview.AtomicComponentCatalog
@@ -81,6 +82,11 @@ class CatalogVisualCaptureTest {
         capture("catalog-popup")
         compose.onNodeWithContentDescription("Close").performClick()
         compose.onNodeWithTag("catalog_options").assertDoesNotExist()
+
+        input.performScrollTo().performTextReplacement("Tickets/2026")
+        input.assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "A folder name cannot contain a slash."))
+        input.performTextReplacement("")
+        input.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
     }
 
     private fun capture(name: String) {

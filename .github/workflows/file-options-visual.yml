@@ -11,6 +11,7 @@ on:
       - 'app/src/androidTest/kotlin/com/devbehindyou/atomicfilemanager/RevampVisualCapture.kt'
       - 'app/src/debug/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/preview/AtomicCatalog.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/MainActivity.kt'
+      - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/atoms/AtomicTextField.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/core/designsystem/organisms/AtomicNavigation.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/AtomicTopDialog.kt'
       - 'app/src/main/kotlin/com/devbehindyou/atomicfilemanager/ui/components/BalancedPopupHeader.kt'
