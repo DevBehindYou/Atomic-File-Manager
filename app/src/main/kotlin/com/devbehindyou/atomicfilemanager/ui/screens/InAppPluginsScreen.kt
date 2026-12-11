@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +42,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicBorder
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicFileTypeColors
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicPushedHeader
@@ -128,7 +130,11 @@ private fun PluginCard(
             horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AtomicIconTile(plugin.icon, tint = colors.accentText, containerColor = colors.accent.copy(alpha = 0.12f))
+            AtomicIconTile(
+                icon = plugin.icon,
+                tint = Color(AtomicFileTypeColors.icon(plugin.fileType, colors.isDark)),
+                containerColor = colors.surfaceInset,
+            )
             Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4)) {
                 AtomicText(title, AtomicTextRole.NameLarge, Modifier.semantics { heading() })
                 AtomicText(plugin.formats, AtomicTextRole.MonoMeta)
@@ -144,7 +150,7 @@ private fun PluginCard(
                     .align(Alignment.End)
                     .semantics { contentDescription = "About $title" }
                     .testTag("plugins_details_${plugin.name.lowercase()}"),
-            variant = AtomicButtonVariant.Text,
+            variant = AtomicButtonVariant.Ghost,
         )
     }
 }

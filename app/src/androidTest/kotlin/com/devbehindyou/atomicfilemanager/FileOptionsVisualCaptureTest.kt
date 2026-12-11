@@ -91,6 +91,27 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("settings_screen").assertIsDisplayed()
         compose.onNodeWithContentDescription("Make it yours").assertIsDisplayed()
         captureScreen("settings")
+        captureAboutAndPlugins()
+    }
+
+    private fun captureAboutAndPlugins() {
+        compose.onNodeWithTag("setting_link_about").performScrollTo().performClick()
+        compose.onNodeWithTag("about_screen").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Help & notices").assertExists()
+        captureScreen("about-atomic")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithTag("settings_screen").assertIsDisplayed()
+
+        compose.onNodeWithTag("setting_link_plugins").performScrollTo().performClick()
+        compose.onNodeWithTag("plugins_screen").assertIsDisplayed()
+        captureScreen("plugins")
+        compose.onNodeWithTag("plugins_details_image").performScrollTo().performClick()
+        compose.onNodeWithText("Version v0.2").assertExists()
+        capture("plugin-about", compose.onNodeWithTag("plugins_about_dialog"))
+        compose.onNodeWithContentDescription("Back to plugins").performClick()
+        compose.onNodeWithTag("plugins_about_dialog").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithTag("settings_screen").assertIsDisplayed()
     }
 
     private fun captureHomeCollectionsAndSearch() {
