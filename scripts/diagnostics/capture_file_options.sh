@@ -40,12 +40,12 @@ if [[ "$viewport" == landscape ]]; then
 fi
 
 states=(home tasks storage analysis settings files file-options view sort filter filter-end
-  category-documents recently-opened pinned-locations search
+  category-documents recently-opened pinned-locations search about-atomic plugins plugin-about
   catalog-actions catalog-controls catalog-semantic-colors catalog-file-families catalog-feedback
   catalog-commands catalog-popup catalog-additional-states)
 state_crop() {
   case "$1" in
-    file-options|view|sort|filter|filter-end) echo popup ;;
+    file-options|view|sort|filter|filter-end|plugin-about) echo popup ;;
     catalog-*) echo full ;;
     *) echo surface ;;
   esac
@@ -104,7 +104,7 @@ for theme in light dark; do
     popup_count="$(sha256sum "$variant/"{file-options,view,sort,filter}-popup.png | cut -d ' ' -f 1 | sort -u | wc -l)"
     [[ "$popup_count" -eq 4 ]] || { echo "Duplicate popup images in $variant" >&2; exit 1; }
     surface_count="$(sha256sum "$variant/"*-surface.png | cut -d ' ' -f 1 | sort -u | wc -l)"
-    [[ "$surface_count" -eq 10 ]] || { echo "Duplicate surface images in $variant" >&2; exit 1; }
+    [[ "$surface_count" -eq 12 ]] || { echo "Duplicate surface images in $variant" >&2; exit 1; }
     catalog_count="$(sha256sum "$variant/"catalog-{actions,commands,popup}.png | cut -d ' ' -f 1 | sort -u | wc -l)"
     [[ "$catalog_count" -eq 3 ]] || { echo "Missing or duplicate catalogue overlays in $variant" >&2; exit 1; }
   done

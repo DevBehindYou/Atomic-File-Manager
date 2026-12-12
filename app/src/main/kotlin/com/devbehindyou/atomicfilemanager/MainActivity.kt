@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -584,6 +585,20 @@ fun AtomicAppContent(
         CommandPaletteSheet(onRun = ::runCommand, onDismiss = { showPalette = false })
     }
 
+    val toolbarActions: @Composable RowScope.() -> Unit = {
+        MainToolbarActions(
+            onSearch = { push(AtomicRoute.Search) },
+            onCommands = { showPalette = true },
+            tasks = {
+                TasksButton(
+                    queue = operationQueue,
+                    transfers = app.container.wifiShare.transfers,
+                    onOpenOperations = { push(AtomicRoute.Operations) },
+                )
+            },
+        )
+    }
+
     BackHandler(enabled = !routes.isEmpty) { pop() }
     when (val route = routes.top) {
         AtomicRoute.PrivateFiles -> {
@@ -604,8 +619,8 @@ fun AtomicAppContent(
             return
         }
         AtomicRoute.About ->
-            return AboutRoute(onBack = ::pop, onOpenBundledTools = { push(AtomicRoute.InAppPlugins) })
-        AtomicRoute.InAppPlugins -> return InAppPluginsScreen(onBack = ::pop)
+            return AboutRoute(::pop, { push(AtomicRoute.InAppPlugins) }, headerActions = toolbarActions)
+        AtomicRoute.InAppPlugins -> return InAppPluginsScreen(onBack = ::pop, headerActions = toolbarActions)
         AtomicRoute.RecentlyOpened -> return RecentlyOpenedScreen(onBack = ::pop)
         AtomicRoute.Search -> {
             SearchScreen(
@@ -846,18 +861,7 @@ fun AtomicAppContent(
                     eyebrow = if (home) "Everything, in reach" else "",
                     title = if (home) "Your space" else currentTab.title,
                     modifier = Modifier.background(Atomic.colors.background).statusBarsPadding(),
-                    actions = {
-                        MainToolbarActions(
-                            onSearch = { push(AtomicRoute.Search) },
-                            onCommands = { showPalette = true },
-                        ) {
-                            TasksButton(
-                                queue = operationQueue,
-                                transfers = app.container.wifiShare.transfers,
-                                onOpenOperations = { push(AtomicRoute.Operations) },
-                            )
-                        }
-                    },
+                    actions = toolbarActions,
                 )
             }
         },
@@ -908,13 +912,14 @@ fun AtomicAppContent(
 private fun AboutRoute(
     onBack: () -> Unit,
     onOpenBundledTools: () -> Unit,
+    headerActions: @Composable RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
     val version =
         remember(context) {
             runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
         }
-    AboutAtomicScreen(version = version, onBack = onBack, onOpenBundledTools = onOpenBundledTools)
+    AboutAtomicScreen(version, onBack, onOpenBundledTools, headerActions)
 }
 
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -38,12 +40,13 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicDivider
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicOutlineBadge
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicBorder
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicFileTypeColors
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
-import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicPushedHeader
 import com.devbehindyou.atomicfilemanager.ui.components.BuiltInPlugin
 import com.devbehindyou.atomicfilemanager.ui.components.BuiltInPluginAboutDialog
 
@@ -51,7 +54,10 @@ private val pluginContentWidth = 960.dp
 private val pluginTwoColumnMinWidth = 568.dp
 
 @Composable
-internal fun InAppPluginsScreen(onBack: () -> Unit) {
+internal fun InAppPluginsScreen(
+    onBack: () -> Unit,
+    headerActions: @Composable RowScope.() -> Unit = {},
+) {
     var selected by rememberSaveable { mutableStateOf<BuiltInPlugin?>(null) }
 
     Column(
@@ -62,7 +68,7 @@ internal fun InAppPluginsScreen(onBack: () -> Unit) {
             .navigationBarsPadding()
             .testTag("plugins_screen"),
     ) {
-        AtomicPushedHeader(onBack = onBack, title = stringResource(R.string.plugins_title))
+        InfoPageHeader(onBack = onBack, title = stringResource(R.string.plugins_title), actions = headerActions)
         Box(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
@@ -76,7 +82,8 @@ internal fun InAppPluginsScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s24),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
-                    AtomicText(stringResource(R.string.plugins_included), AtomicTextRole.DisplayCard)
+                    AtomicOutlineBadge(stringResource(R.string.plugins_bundled_count, BuiltInPlugin.entries.size))
+                    AtomicText(stringResource(R.string.plugins_included), AtomicTextRole.DisplayTitle)
                     AtomicText(stringResource(R.string.plugins_intro), AtomicTextRole.BodySecondary)
                 }
                 PluginCardGrid { selected = it }
@@ -128,7 +135,11 @@ private fun PluginCard(
             horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AtomicIconTile(plugin.icon, tint = colors.accentText, containerColor = colors.accent.copy(alpha = 0.12f))
+            AtomicIconTile(
+                icon = plugin.icon,
+                tint = Color(AtomicFileTypeColors.icon(plugin.fileType, colors.isDark)),
+                containerColor = colors.surfaceInset,
+            )
             Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4)) {
                 AtomicText(title, AtomicTextRole.NameLarge, Modifier.semantics { heading() })
                 AtomicText(plugin.formats, AtomicTextRole.MonoMeta)
@@ -144,7 +155,7 @@ private fun PluginCard(
                     .align(Alignment.End)
                     .semantics { contentDescription = "About $title" }
                     .testTag("plugins_details_${plugin.name.lowercase()}"),
-            variant = AtomicButtonVariant.Text,
+            variant = AtomicButtonVariant.Ghost,
         )
     }
 }

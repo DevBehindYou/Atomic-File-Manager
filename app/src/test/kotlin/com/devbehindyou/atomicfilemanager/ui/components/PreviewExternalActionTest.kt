@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
@@ -48,7 +47,7 @@ class PreviewExternalActionTest {
         compose.onNodeWithTag("preview_share").assertDoesNotExist()
         compose.onNodeWithTag("preview_open_external").assertDoesNotExist()
         compose.onNodeWithTag("preview_about").performClick()
-        compose.onNodeWithText("Version v0.2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Image viewer · v0.2").assertIsDisplayed()
         compose.onNodeWithContentDescription("Close plugin information").performClick()
         compose.onNodeWithTag("plugins_about_dialog").assertDoesNotExist()
     }

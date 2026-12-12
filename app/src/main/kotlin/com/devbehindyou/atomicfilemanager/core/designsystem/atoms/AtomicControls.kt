@@ -143,6 +143,18 @@ fun AtomicStatusPill(
     }
 }
 
+/** Read-only label with the same outline as the prototype's information badges. */
+@Composable
+internal fun AtomicOutlineBadge(text: String) {
+    AtomicText(
+        text,
+        AtomicTextRole.MonoMeta,
+        modifier =
+            Modifier.border(AtomicBorder.hair, Atomic.colors.borderHair, AtomicShape.pill)
+                .padding(horizontal = AtomicSpacing.s10, vertical = AtomicSpacing.s4),
+    )
+}
+
 /** Numeric badge (bubble counts, notifications). */
 @Composable
 fun AtomicBadge(

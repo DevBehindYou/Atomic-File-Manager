@@ -11,11 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.devbehindyou.atomicfilemanager.R
-import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicDivider
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButtonVariant
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicOutlineBadge
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicFileType
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
 
@@ -28,6 +29,7 @@ internal enum class BuiltInPlugin(
     @param:StringRes val features: Int,
     @param:StringRes val limits: Int,
     val icon: ImageVector,
+    val fileType: AtomicFileType,
     val version: String,
     val formats: String,
 ) {
@@ -36,6 +38,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_image_features,
         R.string.plugin_image_limits,
         AtomicIcons.Image,
+        AtomicFileType.IMAGE,
         "0.2",
         "JPG · PNG · GIF",
     ),
@@ -44,6 +47,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_video_features,
         R.string.plugin_media_limits,
         AtomicIcons.Video,
+        AtomicFileType.VIDEO,
         "0.2",
         "MP4 · WEBM",
     ),
@@ -52,6 +56,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_audio_features,
         R.string.plugin_media_limits,
         AtomicIcons.Audio,
+        AtomicFileType.AUDIO,
         "0.2",
         "WAV · MP3",
     ),
@@ -60,6 +65,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_pdf_features,
         R.string.plugin_pdf_limits,
         AtomicIcons.Pdf,
+        AtomicFileType.PDF,
         "0.2",
         "PDF",
     ),
@@ -68,6 +74,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_document_features,
         R.string.plugin_document_limits,
         AtomicIcons.Document,
+        AtomicFileType.DOCUMENT,
         "0.2",
         "DOCX",
     ),
@@ -76,6 +83,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_code_features,
         R.string.plugin_code_limits,
         AtomicIcons.Code,
+        AtomicFileType.CODE,
         "0.2",
         "TXT · JSON",
     ),
@@ -84,6 +92,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_markdown_features,
         R.string.plugin_markdown_limits,
         AtomicIcons.Text,
+        AtomicFileType.TEXT,
         "0.2",
         "MD",
     ),
@@ -92,6 +101,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_archive_features,
         R.string.plugin_archive_limits,
         AtomicIcons.Archive,
+        AtomicFileType.ARCHIVE,
         "0.2",
         "ZIP · TAR · 7Z",
     ),
@@ -103,9 +113,9 @@ internal fun BuiltInPluginAboutDialog(
     closeDescription: String,
     onDismiss: () -> Unit,
 ) {
-    AtomicTopDialog(onDismiss = onDismiss, testTag = "plugins_about_dialog") {
+    AtomicTopDialog(onDismiss = onDismiss, testTag = "plugins_about_dialog", centered = true) {
         BalancedPopupHeader(
-            stringResource(plugin.title),
+            stringResource(R.string.plugins_details_title, stringResource(plugin.title), plugin.version),
             closeDescription,
             onClose = onDismiss,
             testTagPrefix = "plugins_about",
@@ -123,15 +133,7 @@ internal fun BuiltInPluginAboutDialog(
 
 @Composable
 private fun PluginAboutContent(plugin: BuiltInPlugin) {
-    AtomicText(
-        stringResource(R.string.plugins_built_in),
-        AtomicTextRole.MonoMeta,
-        color = Atomic.colors.accentText,
-    )
-    AtomicText(
-        stringResource(R.string.plugins_version, plugin.version),
-        AtomicTextRole.MonoMeta,
-    )
+    AtomicOutlineBadge(stringResource(R.string.plugins_built_in))
     PluginDetail(R.string.plugins_features, plugin.features)
     PluginDetail(R.string.plugins_limits, plugin.limits)
     AtomicText(stringResource(R.string.plugins_usage), AtomicTextRole.BodySecondary)
@@ -143,7 +145,7 @@ private fun PluginDetail(
     @StringRes body: Int,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
-        AtomicText(stringResource(label), AtomicTextRole.MonoLabel)
+        AtomicText(stringResource(label), AtomicTextRole.DisplayCard)
         AtomicText(stringResource(body), AtomicTextRole.Body)
     }
 }
