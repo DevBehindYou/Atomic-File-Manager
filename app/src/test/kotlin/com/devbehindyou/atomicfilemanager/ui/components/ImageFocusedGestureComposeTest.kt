@@ -12,6 +12,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -76,15 +77,15 @@ class ImageFocusedGestureComposeTest {
     @Test
     fun pinchKeepsItsOffCenterImagePointStationary() {
         show(width = 100, height = 100, marker = true)
-        compose.onNodeWithTag("image_gesture_canvas").performTouchInput {
+        compose.onNodeWithTag("gesture_fixture_bounds").performTouchInput {
             pinch(
-                start0 = squarePoint(width, height, 0.65f, 0.4f),
-                start1 = squarePoint(width, height, 0.75f, 0.6f),
-                end0 = squarePoint(width, height, 0.6f, 0.3f),
-                end1 = squarePoint(width, height, 0.8f, 0.7f),
+                start0 = Offset(width * 0.65f, height * 0.4f),
+                start1 = Offset(width * 0.75f, height * 0.6f),
+                end0 = Offset(width * 0.6f, height * 0.3f),
+                end1 = Offset(width * 0.8f, height * 0.7f),
             )
         }
-        assertPixel(markerX(0.7f), 0.5f, Color.GREEN)
+        assertPixel(0.7f, 0.5f, Color.GREEN, viewport = "gesture_fixture_bounds")
     }
 
     @Test
@@ -140,7 +141,7 @@ class ImageFocusedGestureComposeTest {
             val view = LocalView.current
             SideEffect { imageView = view }
             AtomicTheme(darkTheme = false, wallpaperAccent = false) {
-                Box(Modifier.size(200.dp)) { ZoomableImage(image, container) }
+                Box(Modifier.size(200.dp).testTag("gesture_fixture_bounds")) { ZoomableImage(image, container) }
             }
         }
         compose.waitForIdle()
@@ -171,9 +172,10 @@ class ImageFocusedGestureComposeTest {
         x: Float,
         y: Float,
         expected: Int,
+        viewport: String = "image_gesture_canvas",
     ) {
         compose.waitForIdle()
-        val bounds = compose.onNodeWithTag("image_gesture_canvas").fetchSemanticsNode().boundsInRoot
+        val bounds = compose.onNodeWithTag(viewport).fetchSemanticsNode().boundsInRoot
         compose.runOnIdle {
             val pixels = Bitmap.createBitmap(imageView.width, imageView.height, Bitmap.Config.ARGB_8888)
             try {
