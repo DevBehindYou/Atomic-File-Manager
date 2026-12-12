@@ -88,7 +88,7 @@ class ImageFocusedGestureDeviceTest {
     fun zoomedTallImageCannotLeaveItsShortAxisAfterHorizontalDrag() =
         withImage(width = 100, height = 400, marker = false) {
             compose.onNodeWithTag(VIEWPORT).performTouchInput { doubleClick(center) }
-            assertPixel(0.25f, 0.5f, green = false)
+            assertPixel(markerX(0.25f), 0.5f, green = false)
             compose.onNodeWithTag(VIEWPORT).performTouchInput {
                 swipe(start = center, end = Offset(width * 0.9f, center.y))
             }
