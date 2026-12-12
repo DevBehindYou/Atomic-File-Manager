@@ -113,7 +113,7 @@ class FileOptionsVisualCaptureTest {
         compose.onNodeWithTag("home_palette_button").assertIsDisplayed()
         captureScreen("plugins")
         compose.onNodeWithTag("plugins_details_image").performScrollTo().performClick()
-        compose.onNodeWithText("Image viewer · v0.2").assertExists()
+        compose.onNodeWithContentDescription("Image viewer · v0.2").assertExists()
         capture("plugin-about", compose.onNodeWithTag("plugins_about_dialog"))
         compose.onNodeWithContentDescription("Back to plugins").performClick()
         compose.onNodeWithTag("plugins_about_dialog").assertDoesNotExist()
