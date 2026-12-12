@@ -17,9 +17,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,6 +43,7 @@ import com.devbehindyou.atomicfilemanager.domain.repository.StorageBackend
 import com.devbehindyou.atomicfilemanager.domain.testing.InMemoryBackend
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -139,9 +142,20 @@ class ImageViewModesComposeTest {
         assertPixel(0.30f, 0.4f, Color.RED)
     }
 
+    @Test
+    fun portraitViewerUsesTheAvailableHeightAndKeepsFitControlsBelowThePhoto() {
+        show(100, 400, useViewerStage = true)
+        val stage = compose.onNodeWithTag("image_viewer_stage").getUnclippedBoundsInRoot()
+        val canvas = compose.onNodeWithContentDescription(image.name).getUnclippedBoundsInRoot()
+        val fit = compose.onNodeWithTag("image_mode_fit").getUnclippedBoundsInRoot()
+        assertTrue((stage.bottom - stage.top).value > 360f)
+        assertTrue(canvas.bottom <= fit.top)
+    }
+
     private fun show(
         width: Int,
         height: Int,
+        useViewerStage: Boolean = false,
     ): StateRestorationTester {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val bytes =
@@ -169,7 +183,11 @@ class ImageViewModesComposeTest {
             val view = LocalView.current
             SideEffect { imageView = view }
             AtomicTheme(darkTheme = false, wallpaperAccent = false) {
-                Box(Modifier.size(200.dp).testTag("mode_viewport")) { ZoomableImage(shown.value, container) }
+                if (useViewerStage) {
+                    Box(Modifier.size(320.dp, 520.dp)) { ImageViewerStage(shown.value, container) }
+                } else {
+                    Box(Modifier.size(200.dp).testTag("mode_viewport")) { ZoomableImage(shown.value, container) }
+                }
             }
         }
         awaitDecoded()
