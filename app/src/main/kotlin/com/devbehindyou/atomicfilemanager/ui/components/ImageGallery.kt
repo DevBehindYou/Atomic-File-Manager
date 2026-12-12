@@ -411,6 +411,7 @@ private fun ImageGestureSurface(
             Modifier
                 .fillMaxSize()
                 .clipToBounds()
+                .testTag("image_gesture_canvas")
                 .onSizeChanged(onViewportChange)
                 .pointerInput(node.id) {
                     detectTapGestures(onDoubleTap = { tap ->
