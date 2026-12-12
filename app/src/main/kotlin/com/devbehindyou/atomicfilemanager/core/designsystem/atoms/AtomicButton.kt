@@ -205,7 +205,7 @@ fun AtomicButton(
 }
 
 /** Icon-only button variants (spec §7.2). */
-enum class AtomicIconButtonVariant { Ghost, Accent, Back, Toolbar, Inset, Destructive }
+enum class AtomicIconButtonVariant { Ghost, Accent, Back, Toolbar, Inset, Destructive, Bare }
 
 /** Icon-only button; [contentDescription] is required so TalkBack can name it. */
 @Composable
@@ -223,6 +223,7 @@ fun AtomicIconButton(
     val shape = AtomicShape.sm
     val (fill, tint) =
         when (variant) {
+            AtomicIconButtonVariant.Bare -> Color.Transparent to colors.content
             AtomicIconButtonVariant.Ghost -> colors.surfaceCard to colors.content
             AtomicIconButtonVariant.Inset -> colors.surfaceInset to colors.content
             AtomicIconButtonVariant.Accent -> colors.accent to colors.onAccent

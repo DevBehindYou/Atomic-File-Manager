@@ -48,7 +48,7 @@ class PreviewExternalActionTest {
         compose.onNodeWithTag("preview_share").assertDoesNotExist()
         compose.onNodeWithTag("preview_open_external").assertDoesNotExist()
         compose.onNodeWithTag("preview_about").performClick()
-        compose.onNodeWithText("Version v0.2").assertIsDisplayed()
+        compose.onNodeWithText("Image viewer · v0.2").assertIsDisplayed()
         compose.onNodeWithContentDescription("Close plugin information").performClick()
         compose.onNodeWithTag("plugins_about_dialog").assertDoesNotExist()
     }

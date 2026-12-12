@@ -143,10 +143,10 @@ class SettingsScreenComposeTest {
             )
         plugins.forEach { plugin ->
             compose.onNodeWithTag("plugins_details_$plugin").performScrollTo().performClick()
-            compose.onNodeWithText("Version v0.2").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(" · v0.2", substring = true).assertIsDisplayed()
             compose.onNodeWithContentDescription("Current limitations").assertExists()
             compose.onNodeWithContentDescription("Back to plugins").performClick()
-            compose.onNodeWithText("Version v0.2").assertDoesNotExist()
+            compose.onNodeWithTag("plugins_about_dialog").assertDoesNotExist()
         }
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithTag("settings_screen").assertExists()

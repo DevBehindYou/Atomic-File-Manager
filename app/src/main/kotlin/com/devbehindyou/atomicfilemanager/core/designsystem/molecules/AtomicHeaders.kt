@@ -68,6 +68,7 @@ fun AtomicPushedHeader(
     title: String? = null,
     eyebrow: String? = null,
     backDescription: String = "Back",
+    backVariant: AtomicIconButtonVariant = AtomicIconButtonVariant.Back,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -89,7 +90,7 @@ fun AtomicPushedHeader(
                 AtomicIcons.Back,
                 backDescription,
                 onClick = onBack,
-                variant = AtomicIconButtonVariant.Back,
+                variant = backVariant,
             )
             Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                 when {

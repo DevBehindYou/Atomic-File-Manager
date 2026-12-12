@@ -31,6 +31,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 internal fun AtomicTopDialog(
     onDismiss: () -> Unit,
     testTag: String,
+    centered: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss = rememberUpdatedState(onDismiss)
@@ -39,14 +40,17 @@ internal fun AtomicTopDialog(
         SideEffect { window?.setDimAmount(0.6f) }
         BoxWithConstraints(Modifier.fillMaxSize().testTag("${testTag}_overlay")) {
             val top = minOf(if (maxWidth < 760.dp) 112.dp else 120.dp, maxHeight / 4)
-            val width = minOf(420.dp, (maxWidth - 32.dp).coerceAtLeast(1.dp))
+            val margin = if (centered) 20.dp else 16.dp
+            val topInset = if (centered) margin else top
+            val width = minOf(420.dp, (maxWidth - margin * 2).coerceAtLeast(1.dp))
             val shape = RoundedCornerShape(24.dp)
             Box(
                 Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss.value() } },
             )
             Column(
-                Modifier.align(Alignment.TopCenter).padding(top = top)
-                    .width(width).heightIn(max = (maxHeight - top - 16.dp).coerceAtLeast(1.dp))
+                Modifier.align(if (centered) Alignment.Center else Alignment.TopCenter)
+                    .padding(top = if (centered) 0.dp else top)
+                    .width(width).heightIn(max = (maxHeight - topInset - margin).coerceAtLeast(1.dp))
                     .background(Atomic.colors.surfaceCard, shape)
                     .border(1.dp, Atomic.colors.borderHair, shape)
                     .pointerInput(Unit) { detectTapGestures { } }

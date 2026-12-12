@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,7 +44,6 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSha
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSize
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
-import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicPushedHeader
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicSectionLabel
 import com.devbehindyou.atomicfilemanager.ui.components.AtomicTopDialog
 import com.devbehindyou.atomicfilemanager.ui.components.BalancedPopupHeader
@@ -60,6 +60,7 @@ internal fun AboutAtomicScreen(
     version: String?,
     onBack: () -> Unit,
     onOpenBundledTools: () -> Unit,
+    headerActions: @Composable RowScope.() -> Unit = {},
 ) {
     var details by rememberSaveable { mutableStateOf<AboutDetails?>(null) }
 
@@ -71,7 +72,7 @@ internal fun AboutAtomicScreen(
             .navigationBarsPadding()
             .testTag("about_screen"),
     ) {
-        AtomicPushedHeader(onBack = onBack, title = "About")
+        InfoPageHeader(onBack = onBack, title = "About Atomic", actions = headerActions)
         Box(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,

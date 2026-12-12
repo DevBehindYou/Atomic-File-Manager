@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -603,9 +604,31 @@ fun AtomicAppContent(
             }
             return
         }
-        AtomicRoute.About ->
-            return AboutRoute(onBack = ::pop, onOpenBundledTools = { push(AtomicRoute.InAppPlugins) })
-        AtomicRoute.InAppPlugins -> return InAppPluginsScreen(onBack = ::pop)
+        AtomicRoute.About, AtomicRoute.InAppPlugins -> {
+            val infoActions: @Composable RowScope.() -> Unit = {
+                MainToolbarActions(
+                    onSearch = { push(AtomicRoute.Search) },
+                    onCommands = { showPalette = true },
+                    tasks = {
+                        TasksButton(
+                            queue = operationQueue,
+                            transfers = app.container.wifiShare.transfers,
+                            onOpenOperations = { push(AtomicRoute.Operations) },
+                        )
+                    },
+                )
+            }
+            if (route == AtomicRoute.About) {
+                AboutRoute(
+                    onBack = ::pop,
+                    onOpenBundledTools = { push(AtomicRoute.InAppPlugins) },
+                    headerActions = infoActions,
+                )
+            } else {
+                InAppPluginsScreen(onBack = ::pop, headerActions = infoActions)
+            }
+            return
+        }
         AtomicRoute.RecentlyOpened -> return RecentlyOpenedScreen(onBack = ::pop)
         AtomicRoute.Search -> {
             SearchScreen(
@@ -908,13 +931,14 @@ fun AtomicAppContent(
 private fun AboutRoute(
     onBack: () -> Unit,
     onOpenBundledTools: () -> Unit,
+    headerActions: @Composable RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
     val version =
         remember(context) {
             runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
         }
-    AboutAtomicScreen(version = version, onBack = onBack, onOpenBundledTools = onOpenBundledTools)
+    AboutAtomicScreen(version, onBack, onOpenBundledTools, headerActions)
 }
 
 @Composable
