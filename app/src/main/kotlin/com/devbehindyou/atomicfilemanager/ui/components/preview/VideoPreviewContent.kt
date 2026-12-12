@@ -5,12 +5,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +40,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.ui.PlayerView
 import com.devbehindyou.atomicfilemanager.AppContainer
 import com.devbehindyou.atomicfilemanager.R
@@ -47,6 +52,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
+import com.devbehindyou.atomicfilemanager.data.preview.MediaMetadata
 import com.devbehindyou.atomicfilemanager.data.preview.MediaPreviewHelper
 import com.devbehindyou.atomicfilemanager.data.preview.PreparedMedia
 import com.devbehindyou.atomicfilemanager.data.repository.VideoResumePreferences
@@ -186,39 +192,70 @@ private fun VideoPlayerView(
 
     var expanded by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = expanded) { expanded = false }
-    Column(
-        modifier.fillMaxSize().padding(AtomicSpacing.s16),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
-    ) {
-        VideoStage(player, Modifier.fillMaxWidth().weight(1f), nativeControls = expanded)
-        if (expanded) {
-            AtomicButton(
-                stringResource(R.string.video_collapse),
-                onClick = { expanded = false },
-                variant = AtomicButtonVariant.Ghost,
-                modifier = Modifier.testTag("video_collapse"),
+    BoxWithConstraints(modifier.fillMaxSize().padding(AtomicSpacing.s16)) {
+        val stageHeight =
+            if (expanded) {
+                maxHeight - 52.dp
+            } else {
+                maxOf(maxHeight - 188.dp, maxHeight * 0.55f)
+            }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+        ) {
+            VideoStage(
+                player,
+                media.metadata,
+                Modifier.fillMaxWidth().heightIn(max = stageHeight.coerceAtLeast(1.dp)),
+                nativeControls = expanded,
             )
-        } else {
-            VideoMetadataLabel(media.metadata.width, media.metadata.height, media.metadata.durationMs)
-            VideoTransport(player, onExpand = { expanded = true })
+            if (expanded) {
+                AtomicButton(
+                    stringResource(R.string.video_collapse),
+                    onClick = { expanded = false },
+                    variant = AtomicButtonVariant.Ghost,
+                    modifier = Modifier.testTag("video_collapse"),
+                )
+            } else {
+                VideoTransport(player, onExpand = { expanded = true })
+                VideoMetadataLabel(media.metadata.width, media.metadata.height, media.metadata.durationMs)
+            }
         }
     }
 }
 
-private const val VIDEO_STAGE_RATIO = 16f / 9f
+private const val DEFAULT_VIDEO_STAGE_RATIO = 16f / 9f
 
 @Composable
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun VideoStage(
     player: Player,
+    metadata: MediaMetadata,
     modifier: Modifier,
     nativeControls: Boolean,
 ) {
+    var size by remember(player) { mutableStateOf(player.videoSize) }
+    DisposableEffect(player) {
+        val listener =
+            object : Player.Listener {
+                override fun onVideoSizeChanged(videoSize: VideoSize) {
+                    size = videoSize
+                }
+            }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    val ratio =
+        when {
+            size.width > 0 && size.height > 0 -> size.width.toFloat() / size.height * size.pixelWidthHeightRatio
+            metadata.width > 0 && metadata.height > 0 -> metadata.width.toFloat() / metadata.height
+            else -> DEFAULT_VIDEO_STAGE_RATIO
+        }
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(
             Modifier.widthIn(max = 960.dp)
-                .aspectRatio(VIDEO_STAGE_RATIO)
+                .aspectRatio(ratio.takeIf { it.isFinite() && it > 0f } ?: DEFAULT_VIDEO_STAGE_RATIO)
                 .clip(AtomicShape.lg)
                 .background(Color.Black)
                 .testTag("video_stage"),

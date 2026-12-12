@@ -15,16 +15,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -83,9 +82,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private const val DOUBLE_TAP_ZOOM = 2.5f
-private const val IMAGE_STAGE_RATIO = 4f / 3f
 private const val ZOOM_STEP = 0.25f
-private val maxImageStageHeight = 510.dp
 private val filmstripTileWidth = 68.dp
 private val filmstripTileHeight = 62.dp
 private val filmstripThumbnailSize = 52.dp
@@ -107,45 +104,42 @@ internal fun ImageGallery(
         snapshotFlow { pager.currentPage }.collect { page -> images.getOrNull(page)?.let(onPageChange) }
     }
     val scope = rememberCoroutineScope()
-    BoxWithConstraints(Modifier.fillMaxSize().padding(AtomicSpacing.s16)) {
-        val stageHeight = (maxHeight - filmstripTileHeight - AtomicSpacing.s12).coerceAtLeast(0.dp)
-        Column(
-            Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
-        ) {
-            ImageStage(Modifier.fillMaxWidth().heightIn(max = stageHeight)) {
-                HorizontalPager(
-                    state = pager,
-                    userScrollEnabled = zoomedPage != pager.currentPage,
-                    beyondViewportPageCount = 1,
-                    key = { images[it].id.raw },
-                    modifier = Modifier.fillMaxSize().testTag("image_gallery"),
-                ) { page ->
-                    ZoomableImage(
-                        node = images[page],
-                        container = container,
-                        onZoomChange = { zoomed ->
-                            if (page == pager.currentPage) zoomedPage = if (zoomed) page else -1
-                        },
-                        isActive = page == pager.currentPage,
-                    )
-                }
-                AtomicText(
-                    Gallery.position(pager.currentPage, images.size),
-                    AtomicTextRole.MonoMeta,
-                    modifier =
-                        Modifier.align(Alignment.TopStart)
-                            .padding(AtomicSpacing.s8)
-                            .background(Atomic.colors.surfaceInset, AtomicShape.lg)
-                            .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s4)
-                            .testTag("image_gallery_position"),
+    Column(
+        Modifier.fillMaxSize().padding(AtomicSpacing.s16),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
+    ) {
+        ImageStage(Modifier.weight(1f)) {
+            HorizontalPager(
+                state = pager,
+                userScrollEnabled = zoomedPage != pager.currentPage,
+                beyondViewportPageCount = 1,
+                key = { images[it].id.raw },
+                modifier = Modifier.fillMaxSize().testTag("image_gallery"),
+            ) { page ->
+                ZoomableImage(
+                    node = images[page],
+                    container = container,
+                    onZoomChange = { zoomed ->
+                        if (page == pager.currentPage) zoomedPage = if (zoomed) page else -1
+                    },
+                    isActive = page == pager.currentPage,
                 )
             }
-            ImageFilmstrip(images, pager.currentPage) { page ->
-                scope.launch {
-                    pager.scrollToPage(page)
-                }
+            AtomicText(
+                Gallery.position(pager.currentPage, images.size),
+                AtomicTextRole.MonoMeta,
+                modifier =
+                    Modifier.align(Alignment.TopStart)
+                        .padding(AtomicSpacing.s8)
+                        .background(Atomic.colors.surfaceInset, AtomicShape.lg)
+                        .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s4)
+                        .testTag("image_gallery_position"),
+            )
+        }
+        ImageFilmstrip(images, pager.currentPage) { page ->
+            scope.launch {
+                pager.scrollToPage(page)
             }
         }
     }
@@ -156,8 +150,8 @@ internal fun ImageViewerStage(
     node: FileNode,
     container: AppContainer,
 ) {
-    ImageStage(Modifier.fillMaxSize().padding(AtomicSpacing.s16)) {
-        ZoomableImage(node, container)
+    Box(Modifier.fillMaxSize().padding(AtomicSpacing.s16), contentAlignment = Alignment.Center) {
+        ImageStage(Modifier) { ZoomableImage(node, container) }
     }
 }
 
@@ -166,17 +160,14 @@ private fun ImageStage(
     modifier: Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
-        val width = minOf(maxWidth, maxHeight.coerceAtMost(maxImageStageHeight) * IMAGE_STAGE_RATIO)
-        Box(
-            modifier =
-                Modifier.size(width, width / IMAGE_STAGE_RATIO)
-                    .clip(AtomicShape.lg)
-                    .background(Atomic.colors.surfaceInset)
-                    .testTag("image_viewer_stage"),
-            content = content,
-        )
-    }
+    Box(
+        modifier =
+            modifier.widthIn(max = 960.dp).fillMaxSize()
+                .clip(AtomicShape.lg)
+                .background(Atomic.colors.surfaceInset)
+                .testTag("image_viewer_stage"),
+        content = content,
+    )
 }
 
 @Composable
@@ -371,26 +362,28 @@ private fun ZoomableStillImageSurface(
     LaunchedEffect(isActive, transform.scale) {
         if (isActive) onZoomChange(transform.scale > 1f)
     }
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        ImageGestureSurface(
-            node,
-            transform,
-            currentTransform = ::currentTransform,
-            onViewportChange = { viewport = it },
-            onTransform = ::updateTransform,
-            content = content,
-        )
-        if (viewport.width > 0 && viewport.height > 0) {
-            ImageZoomControls(
-                transform.scale,
-                minimumScale = ImageViewModes.minimumScale(imageSize, viewport.toSize()),
-                onZoom = { zoom ->
-                    updateTransform(zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
-                },
-                modifier = Modifier.align(Alignment.TopEnd),
+    Column(Modifier.fillMaxSize().clipToBounds()) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            ImageGestureSurface(
+                node,
+                transform,
+                currentTransform = ::currentTransform,
+                onViewportChange = { viewport = it },
+                onTransform = ::updateTransform,
+                content = content,
             )
+            if (viewport.width > 0 && viewport.height > 0) {
+                ImageZoomControls(
+                    transform.scale,
+                    minimumScale = ImageViewModes.minimumScale(imageSize, viewport.toSize()),
+                    onZoom = { zoom ->
+                        updateTransform(zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
+                    },
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
+            }
         }
-        // A sibling above the image pointer target keeps control gestures separate from image pan.
+        // Reserve space for controls below the image so Fit screen can show the entire photo.
         ImageViewControls(
             view,
             imageSize,
@@ -399,7 +392,7 @@ private fun ZoomableStillImageSurface(
                 view = ImageViewState(mode)
                 onZoomChange((ImageViewModes.scale(mode, imageSize, viewport.toSize()) ?: 1f) > 1f)
             },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier,
         )
     }
 }

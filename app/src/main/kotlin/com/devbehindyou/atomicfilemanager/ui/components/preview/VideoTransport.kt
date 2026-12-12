@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
@@ -21,10 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
@@ -93,13 +88,8 @@ internal fun VideoTransport(
         position = target
     }
 
-    val maxHeight = (LocalConfiguration.current.screenHeightDp / 2).dp
     Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .heightIn(max = maxHeight)
-                .verticalScroll(rememberScrollState())
-                .testTag("video_transport"),
+        modifier = Modifier.fillMaxWidth().testTag("video_transport"),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
     ) {
         PreviewTransportProgress(
@@ -130,7 +120,10 @@ internal fun VideoTransport(
             onForward = { seek(player.currentPosition + VIDEO_SKIP_MS) },
             seekEnabled = state.seekable,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8, Alignment.CenterHorizontally)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8, Alignment.CenterHorizontally),
+        ) {
             VideoSpeedMenu(state, onSpeed = { player.setPlaybackSpeed(it) })
             AtomicButton(
                 stringResource(R.string.video_expand),

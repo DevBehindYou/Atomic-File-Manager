@@ -131,12 +131,12 @@ class ImageViewModesComposeTest {
     @Test
     fun customGestureZoomSurvivesComposeSavedStateRestoration() {
         val restoration = show(100, 400)
-        assertPixel(0.25f, 0.4f, Color.TRANSPARENT)
+        assertPixel(0.30f, 0.4f, Color.TRANSPARENT)
         compose.onNodeWithTag("mode_viewport").performTouchInput { doubleClick(center) }
-        assertPixel(0.25f, 0.4f, Color.RED)
+        assertPixel(0.30f, 0.4f, Color.RED)
         restoration.emulateSavedInstanceStateRestore()
         awaitDecoded()
-        assertPixel(0.25f, 0.4f, Color.RED)
+        assertPixel(0.30f, 0.4f, Color.RED)
     }
 
     private fun show(

@@ -61,3 +61,7 @@ The real Media3 surface sits in a bounded 16:9 frame with available dimensions a
 The regular player uses the same labeled seek and playback controls as the audio viewer. The speed menu targets the existing Media3 player. Expanded mode gives the stage more space and uses Media3’s on-screen controls. Expanding and collapsing keeps the same playback session. The Compose recreation test checks that identity and resume behavior.
 
 The codec matrix, expanded screen visual matrix and physical focus acceptance remain open.
+
+### Adaptive viewer sizing
+
+The playback frame uses the decoded video proportions, including pixel aspect ratio, with prepared metadata as a fallback. The seek and playback controls follow the frame. Short windows can scroll, and expanded presentation keeps the existing Media3 player and resume session.
