@@ -284,11 +284,12 @@ internal fun ZoomableImageSurface(
     }
 
     fun updateTransform(
+        start: ImageTransform,
         value: Float,
         focus: Offset,
         pan: Offset,
     ) {
-        transform = ImageTransformGeometry.update(transform, value, focus, pan, imageSize, viewport.toSize())
+        transform = ImageTransformGeometry.update(start, value, focus, pan, imageSize, viewport.toSize())
         onZoomChange(transform.scale > 1f)
     }
     Box(Modifier.fillMaxSize()) {
@@ -317,7 +318,7 @@ internal fun ZoomableImageSurface(
                 transform.scale,
                 minimumScale = 1f,
                 onZoom = { zoom ->
-                    updateTransform(zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
+                    updateTransform(transform, zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
                 },
                 modifier = Modifier.align(Alignment.TopEnd),
             )
@@ -339,6 +340,7 @@ private fun ZoomableStillImageSurface(
     fun currentTransform(): ImageTransform = ImageViewModes.transform(view, imageSize, viewport.toSize())
 
     fun updateTransform(
+        start: ImageTransform,
         value: Float,
         focus: Offset,
         pan: Offset,
@@ -346,7 +348,7 @@ private fun ZoomableStillImageSurface(
         val viewportSize = viewport.toSize()
         val updated =
             ImageTransformGeometry.update(
-                currentTransform(),
+                start,
                 value,
                 focus,
                 pan,
@@ -377,7 +379,12 @@ private fun ZoomableStillImageSurface(
                     transform.scale,
                     minimumScale = ImageViewModes.minimumScale(imageSize, viewport.toSize()),
                     onZoom = { zoom ->
-                        updateTransform(zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
+                        updateTransform(
+                            currentTransform(),
+                            zoom,
+                            Offset(viewport.width / 2f, viewport.height / 2f),
+                            Offset.Zero,
+                        )
                     },
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
@@ -403,7 +410,7 @@ private fun ImageGestureSurface(
     transform: ImageTransform,
     currentTransform: () -> ImageTransform,
     onViewportChange: (IntSize) -> Unit,
-    onTransform: (Float, Offset, Offset) -> Unit,
+    onTransform: (ImageTransform, Float, Offset, Offset) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
     Box(
@@ -415,25 +422,48 @@ private fun ImageGestureSurface(
                 .onSizeChanged(onViewportChange)
                 .pointerInput(node.id) {
                     detectTapGestures(onDoubleTap = { tap ->
-                        onTransform(if (currentTransform().scale > 1f) 1f else DOUBLE_TAP_ZOOM, tap, Offset.Zero)
+                        val start = currentTransform()
+                        onTransform(start, if (start.scale > 1f) 1f else DOUBLE_TAP_ZOOM, tap, Offset.Zero)
                     })
                 }
                 .pointerInput(node.id) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
+                        var pinchStart: ImageTransform? = null
+                        var pinchOrigin = Offset.Unspecified
+                        var pinchZoom = 1f
+                        var pinchPan = Offset.Zero
                         do {
                             val event = awaitPointerEvent()
                             val fingers = event.changes.count { it.pressed }
-                            // Leave one finger on a fitted or smaller image to the pager.
-                            val scale = currentTransform().scale
-                            if (fingers > 1 || (fingers == 1 && scale > 1f)) {
-                                onTransform(
-                                    scale * event.calculateZoom(),
-                                    event.calculateCentroid(useCurrent = false),
-                                    event.calculatePan(),
-                                )
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            val pointerSetChanged = event.changes.any { it.pressed != it.previousPressed }
+                            val current = currentTransform()
+                            if (pointerSetChanged || fingers < 2) pinchStart = null
+                            when {
+                                fingers > 1 && !pointerSetChanged -> {
+                                    // Start from the same focal point even while a letterboxed axis cannot yet pan.
+                                    val start =
+                                        pinchStart ?: current.also {
+                                            pinchStart = it
+                                            pinchOrigin = event.calculateCentroid(useCurrent = false)
+                                            pinchZoom = 1f
+                                            pinchPan = Offset.Zero
+                                        }
+                                    pinchZoom *= event.calculateZoom()
+                                    pinchPan += event.calculatePan()
+                                    onTransform(start, start.scale * pinchZoom, pinchOrigin, pinchPan)
+                                }
+                                fingers == 1 && current.scale > 1f && !pointerSetChanged -> {
+                                    onTransform(
+                                        current,
+                                        current.scale,
+                                        event.calculateCentroid(useCurrent = false),
+                                        event.calculatePan(),
+                                    )
+                                }
+                                else -> continue
                             }
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
                         } while (event.changes.any { it.pressed })
                     }
                 },

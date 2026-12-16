@@ -79,3 +79,7 @@ The pager now uses the zoom state reported by the active page for swipe eligibil
 ### Adaptive viewer sizing
 
 The single-image and gallery stages use the available preview height. The filmstrip and still-image fit controls have their own space. Fit screen can display the whole image without a toolbar covering its lower edge. Existing GIF and decoder limits still apply.
+
+### Phone pinch correction
+
+On the API 34 phone, the off-center pinch regression drifted after zoom began with side letterboxing. Pinches now keep their original transform and focal point across pointer movement so intermediate pan limits do not discard the intended translation. A changed finger set starts a new gesture baseline. Physical retest is required.
