@@ -268,17 +268,20 @@ data class AtomicFact(
 fun AtomicFactSheet(
     facts: List<AtomicFact>,
     modifier: Modifier = Modifier,
+    framed: Boolean = true,
 ) {
     val colors = Atomic.colors
     val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
+    val frame =
+        if (framed) {
+            Modifier
                 .hardShadow(AtomicElevation.level5, colors.shadow, AtomicShape.md)
                 .background(colors.surfaceCard, AtomicShape.md)
-                .border(AtomicBorder.structure, colors.borderStrong, AtomicShape.md),
-    ) {
+                .border(AtomicBorder.structure, colors.borderStrong, AtomicShape.md)
+        } else {
+            Modifier
+        }
+    Column(modifier.fillMaxWidth().then(frame)) {
         facts.forEachIndexed { index, fact ->
             val valueRole = if (fact.monoValue) AtomicTextRole.MonoMeta else AtomicTextRole.Name
             val content: @Composable () -> Unit = {
