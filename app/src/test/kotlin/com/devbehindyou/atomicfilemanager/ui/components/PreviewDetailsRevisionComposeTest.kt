@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -111,6 +112,7 @@ class PreviewDetailsRevisionComposeTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h640dp")
     fun detailsActionsRespectTheCurrentNodesCapabilities() {
         val first = folder.newFile("notes.txt")
         val shown = mutableStateOf(node(first, "text/plain").copy(access = AccessFlags.READ_ONLY))
@@ -128,6 +130,8 @@ class PreviewDetailsRevisionComposeTest {
             )
         }
 
+        compose.onNodeWithTag("file_details_screen").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close file details").assertIsDisplayed()
         compose.onNodeWithTag("file_details_rename").assertDoesNotExist()
         compose.onNodeWithTag("file_details_open").performScrollTo().performClick()
         compose.runOnIdle {
@@ -136,6 +140,7 @@ class PreviewDetailsRevisionComposeTest {
         }
         compose.onNodeWithTag("file_details_share").assertDoesNotExist()
         compose.onNodeWithTag("file_details_rename").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Close file details").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(listOf("dismiss", "open:notes.txt", "dismiss", "rename:notes.txt"), calls)
         }

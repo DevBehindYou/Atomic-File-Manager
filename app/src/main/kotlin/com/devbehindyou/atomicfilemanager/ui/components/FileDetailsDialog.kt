@@ -4,11 +4,19 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +30,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
@@ -30,11 +41,12 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicFileTypeColors
+import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.core.designsystem.icons.AtomicIcons
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFact
 import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFactSheet
-import com.devbehindyou.atomicfilemanager.core.designsystem.organisms.AtomicSheet
+import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicPushedHeader
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
 import com.devbehindyou.atomicfilemanager.domain.model.FileNodeId
 import com.devbehindyou.atomicfilemanager.ui.shortcuts.AppShortcuts
@@ -101,22 +113,53 @@ internal fun FileDetailsDialog(
     val type = remember(node) { fileTypeFor(node) }
     val icon = remember(node) { iconFor(node) }
     val typeColor = Color(AtomicFileTypeColors.icon(type, Atomic.colors.isDark))
-    AtomicSheet(label = if (node.isDirectory) "Folder details" else "File details", onDismiss = onDismiss) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AtomicIconTile(icon, tint = typeColor, containerColor = typeColor.copy(alpha = 0.12f))
-            AtomicText(
-                node.name,
-                AtomicTextRole.NameLarge,
-                Modifier.weight(1f).semantics { heading() }.testTag("file_details_name"),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(Modifier.fillMaxSize().background(Atomic.colors.background).testTag("file_details_screen")) {
+            AtomicPushedHeader(
+                onBack = onDismiss,
+                title = if (node.isDirectory) "Folder details" else "File details",
+                backDescription = "Close file details",
             )
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier =
+                        Modifier
+                            .widthIn(max = 720.dp)
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = AtomicSpacing.screenMargin, vertical = AtomicSpacing.s16),
+                    verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s16),
+                ) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Atomic.colors.surfaceCard, AtomicShape.lg)
+                                .padding(AtomicSpacing.s16),
+                        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AtomicIconTile(icon, tint = typeColor, containerColor = typeColor.copy(alpha = 0.12f))
+                            AtomicText(
+                                node.name,
+                                AtomicTextRole.NameLarge,
+                                Modifier.weight(1f).semantics { heading() }.testTag("file_details_name"),
+                            )
+                        }
+                        AtomicFactSheet(facts, Modifier.testTag("file_details_metadata"), framed = false)
+                        FileDetailsPrimaryActions(node, commands, onDismiss)
+                    }
+                    localImageFile(node)?.let { ImageMetadataSection(node, it) }
+                    FileDetailsActions(node, context)
+                }
+            }
         }
-        AtomicFactSheet(facts, Modifier.testTag("file_details_metadata"))
-        localImageFile(node)?.let { ImageMetadataSection(node, it) }
-        FileDetailsPrimaryActions(node, commands, onDismiss)
-        FileDetailsActions(node, context, onDismiss)
     }
 }
 
@@ -181,7 +224,6 @@ private fun FileDetailsPrimaryActions(
 private fun FileDetailsActions(
     node: FileNode,
     context: Context,
-    onDismiss: () -> Unit,
 ) {
     val reference = if (node.id.prefix == FileNodeId.Prefix.FILE) "Path" else "Identifier"
     var copied by remember(node.id) { mutableStateOf(false) }
@@ -210,6 +252,5 @@ private fun FileDetailsActions(
                 modifier = Modifier.testTag("pin_folder_button"),
             )
         }
-        AtomicButton("Close", onClick = onDismiss, variant = AtomicButtonVariant.Solid)
     }
 }
