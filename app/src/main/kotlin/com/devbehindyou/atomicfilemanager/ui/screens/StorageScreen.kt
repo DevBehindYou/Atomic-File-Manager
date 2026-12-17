@@ -404,11 +404,12 @@ internal fun StorageToolRow(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val colors = Atomic.colors
+    val action = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Row(
-        Modifier.fillMaxWidth().clip(AtomicShape.sm).clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().clip(AtomicShape.sm).then(action)
             .padding(horizontal = AtomicSpacing.s4, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -418,6 +419,8 @@ internal fun StorageToolRow(
             AtomicText(title, AtomicTextRole.Name)
             AtomicText(subtitle, AtomicTextRole.MonoMeta)
         }
-        Icon(AtomicIcons.ChevronRight, null, Modifier.size(18.dp), tint = colors.content)
+        if (onClick != null) {
+            Icon(AtomicIcons.ChevronRight, null, Modifier.size(18.dp), tint = colors.content)
+        }
     }
 }
