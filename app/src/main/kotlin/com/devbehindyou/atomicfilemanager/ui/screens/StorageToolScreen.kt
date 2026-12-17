@@ -3,6 +3,7 @@ package com.devbehindyou.atomicfilemanager.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -110,7 +111,7 @@ private fun StorageCompareTools(
 }
 
 @Composable
-private fun StorageAccessTools(
+private fun ColumnScope.StorageAccessTools(
     volumes: List<StorageVolumeInfo>,
     hasStorageAccess: Boolean,
     accessStatus: String?,
@@ -136,6 +137,8 @@ private fun StorageAccessTools(
                 onClick = onRequestStorageAccess,
             )
             volumes.filter { it.isRemovable }.forEach { volume ->
+                val hasAction =
+                    volume.isMounted && (volume.rootNodeId != null || accessStatus != null || !hasStorageAccess)
                 StorageToolDivider()
                 StorageToolRow(
                     volume.label,
@@ -147,7 +150,7 @@ private fun StorageAccessTools(
                         else -> "Unavailable. Reconnect and try again."
                     },
                     AtomicIcons.Plug,
-                    onClick = { onBrowseVolume(volume) },
+                    onClick = if (hasAction) ({ onBrowseVolume(volume) }) else null,
                 )
             }
         }
@@ -165,7 +168,11 @@ private fun StorageAccessTools(
             onClick = onOpenShizuku,
         )
     }
-    AtomicButton("Continue to Files", onClick = onOpenFiles)
+    AtomicButton(
+        "Continue to Files",
+        onClick = onOpenFiles,
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+    )
 }
 
 @Composable
