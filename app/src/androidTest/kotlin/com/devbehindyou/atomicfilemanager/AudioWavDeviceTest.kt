@@ -1,5 +1,8 @@
 package com.devbehindyou.atomicfilemanager
 
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -73,6 +76,10 @@ class AudioWavDeviceTest {
                 delay(600)
                 assertEquals("The paused clock must stop", paused, positionMs(), 0f)
 
+                clickControl("Play")
+                awaitPlayingPosition(paused + 500f)
+                pauseDuringTransientFocusLoss(requireNotNull(app.getSystemService(AudioManager::class.java)))
+
                 clickControl("Back 10 seconds")
                 compose.waitUntil(10_000) { positionMs() == 0f }
                 clickControl("Play")
@@ -98,6 +105,29 @@ class AudioWavDeviceTest {
                 }
             }
         }
+
+    private suspend fun pauseDuringTransientFocusLoss(audio: AudioManager) {
+        val competingRequest =
+            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+                .setOnAudioFocusChangeListener {}
+                .build()
+        assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, audio.requestAudioFocus(competingRequest))
+        val stoppedPosition: Float
+        try {
+            delay(650)
+            stoppedPosition = positionMs()
+            delay(650)
+            assertEquals("The competing app should suppress playback", stoppedPosition, positionMs(), 0f)
+            assertTrue("Pause must remain available while playback is suppressed", hasControl("Pause"))
+            clickControl("Pause")
+        } finally {
+            audio.abandonAudioFocusRequest(competingRequest)
+        }
+        compose.waitUntil(10_000) { hasControl("Play") }
+        delay(650)
+        assertEquals("Releasing focus must not resume an explicitly paused track", stoppedPosition, positionMs(), 0f)
+    }
 
     private fun hasControl(label: String): Boolean =
         compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1
