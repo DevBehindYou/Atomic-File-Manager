@@ -142,6 +142,7 @@ private fun AudioPlayerView(
 ) {
     val player = rememberPreviewPlayer(media.playbackUri, playWhenReady = false, onRelease = {})
     var isPlaying by remember { mutableStateOf(false) }
+    var playRequested by remember(player) { mutableStateOf(player.playWhenReady) }
     var currentPositionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(media.metadata.durationMs) }
     var isUserSeeking by remember { mutableStateOf(false) }
@@ -153,6 +154,13 @@ private fun AudioPlayerView(
             object : Player.Listener {
                 override fun onIsPlayingChanged(playing: Boolean) {
                     isPlaying = playing
+                }
+
+                override fun onPlayWhenReadyChanged(
+                    playWhenReady: Boolean,
+                    reason: Int,
+                ) {
+                    playRequested = playWhenReady
                 }
 
                 override fun onPlaybackStateChanged(state: Int) {
@@ -204,8 +212,9 @@ private fun AudioPlayerView(
             },
         )
         PreviewTransportButtons(
-            isPlaying = isPlaying,
-            onTogglePlayPause = { if (player.isPlaying) player.pause() else player.play() },
+            // Focus loss or buffering can stop the clock while a Play request is still active.
+            isPlaying = playRequested,
+            onTogglePlayPause = { if (player.playWhenReady) player.pause() else player.play() },
             onRewind = {
                 player.seekTo((player.currentPosition - SKIP_MS).coerceAtLeast(0))
                 currentPositionMs = player.currentPosition
