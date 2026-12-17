@@ -69,7 +69,8 @@ class DocxPreviewContentTest {
         assertTrue("The reader stayed at the start of the paragraph", lastOffset > firstOffset)
         compose.onNodeWithTag("docx_previous").performClick()
         compose.onNodeWithText("1 of 2 matches (first 1,000)").assertIsDisplayed()
-        val returnedOffset = readingList.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val returnedOffset =
+            readingList.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         assertTrue("The reader did not return toward the first match", returnedOffset < lastOffset)
     }
 

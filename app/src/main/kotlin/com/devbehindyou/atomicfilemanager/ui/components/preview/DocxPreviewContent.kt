@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -108,7 +112,11 @@ internal fun DocxDocumentContent(
     val matchesByParagraph = remember(matches) { matches.groupBy { it.paragraph } }
     val selected = matches.getOrNull(current)
     val listState = rememberLazyListState()
-    LaunchedEffect(selected) { if (selected != null) listState.animateScrollToItem(selected.paragraph) }
+    LaunchedEffect(selected) {
+        if (selected != null && listState.layoutInfo.visibleItemsInfo.none { it.index == selected.paragraph }) {
+            listState.requestScrollToItem(selected.paragraph)
+        }
+    }
     Column(
         modifier.fillMaxSize().padding(AtomicSpacing.s12),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
@@ -188,7 +196,7 @@ internal fun DocxDocumentContent(
                             DocxParagraphContent(
                                 paragraph,
                                 matchesByParagraph[index].orEmpty(),
-                                selected,
+                                selected?.takeIf { it.paragraph == index },
                                 1f + fontStep * .2f,
                             )
                         }
@@ -237,12 +245,27 @@ private fun DocxParagraphContent(
                 )
             }
         }
+    val requester = remember { BringIntoViewRequester() }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val target =
+        layout?.let { textLayout ->
+            selected?.let { match ->
+                val line = textLayout.getLineForOffset(match.start + prefix.length)
+                Rect(0f, textLayout.getLineTop(line), textLayout.size.width.toFloat(), textLayout.getLineBottom(line))
+            }
+        }
+    LaunchedEffect(selected, target) {
+        if (target != null) requester.bringIntoView(target)
+    }
     val base = if (paragraph.headingLevel > 0) AtomicTypography.nameLarge else AtomicTypography.body
     Text(
         annotated,
         style = base.copy(fontSize = base.fontSize * fontScale, lineHeight = base.lineHeight * fontScale),
         color = colors.content,
-        modifier = Modifier.fillMaxWidth().semantics { if (paragraph.headingLevel > 0) heading() },
+        modifier =
+            Modifier.fillMaxWidth().bringIntoViewRequester(requester)
+                .semantics { if (paragraph.headingLevel > 0) heading() },
+        onTextLayout = { layout = it },
     )
 }
 
