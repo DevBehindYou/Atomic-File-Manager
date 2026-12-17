@@ -2,6 +2,7 @@ package com.devbehindyou.atomicfilemanager.ui.components.preview
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -25,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +60,7 @@ import com.devbehindyou.atomicfilemanager.domain.model.FileError
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
 import com.devbehindyou.atomicfilemanager.domain.model.FileNodeId
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun DocxPreviewContent(
@@ -108,7 +113,11 @@ internal fun DocxDocumentContent(
     val matchesByParagraph = remember(matches) { matches.groupBy { it.paragraph } }
     val selected = matches.getOrNull(current)
     val listState = rememberLazyListState()
-    LaunchedEffect(selected) { if (selected != null) listState.animateScrollToItem(selected.paragraph) }
+    LaunchedEffect(selected) {
+        if (selected != null && listState.layoutInfo.visibleItemsInfo.none { it.index == selected.paragraph }) {
+            listState.requestScrollToItem(selected.paragraph)
+        }
+    }
     Column(
         modifier.fillMaxSize().padding(AtomicSpacing.s12),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
@@ -188,8 +197,9 @@ internal fun DocxDocumentContent(
                             DocxParagraphContent(
                                 paragraph,
                                 matchesByParagraph[index].orEmpty(),
-                                selected,
+                                selected?.takeIf { it.paragraph == index },
                                 1f + fontStep * .2f,
+                                listState,
                             )
                         }
                     } else {
@@ -207,6 +217,7 @@ private fun DocxParagraphContent(
     matches: List<DocxMatch>,
     selected: DocxMatch?,
     fontScale: Float,
+    listState: LazyListState,
 ) {
     val colors = Atomic.colors
     val prefix = if (paragraph.listItem) "• " else ""
@@ -237,13 +248,42 @@ private fun DocxParagraphContent(
                 )
             }
         }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val textLayout = layout
+    LaunchedEffect(selected, textLayout) {
+        if (selected != null && textLayout != null) {
+            val line = textLayout.getLineForOffset(selected.start + prefix.length)
+            listState.revealDocxLine(selected.paragraph, textLayout.getLineTop(line), textLayout.getLineBottom(line))
+        }
+    }
     val base = if (paragraph.headingLevel > 0) AtomicTypography.nameLarge else AtomicTypography.body
     Text(
         annotated,
         style = base.copy(fontSize = base.fontSize * fontScale, lineHeight = base.lineHeight * fontScale),
         color = colors.content,
         modifier = Modifier.fillMaxWidth().semantics { if (paragraph.headingLevel > 0) heading() },
+        onTextLayout = { layout = it },
     )
+}
+
+private suspend fun LazyListState.revealDocxLine(
+    paragraph: Int,
+    lineTop: Float,
+    lineBottom: Float,
+) {
+    // The target paragraph can be prefetched before it enters the reading viewport.
+    val viewport = snapshotFlow { layoutInfo }.first { it.visibleItemsInfo.any { item -> item.index == paragraph } }
+    val offset = viewport.visibleItemsInfo.first { it.index == paragraph }.offset
+    val top = offset + lineTop
+    val bottom = offset + lineBottom
+    val delta =
+        when {
+            top < viewport.viewportStartOffset -> top - viewport.viewportStartOffset
+            bottom > viewport.viewportEndOffset -> bottom - viewport.viewportEndOffset
+            else -> 0f
+        }
+    // Scroll the document only. Parent views should not pan the viewer header out of sight.
+    if (delta != 0f) animateScrollBy(delta)
 }
 
 internal data class DocxMatch(val paragraph: Int, val start: Int, val end: Int)

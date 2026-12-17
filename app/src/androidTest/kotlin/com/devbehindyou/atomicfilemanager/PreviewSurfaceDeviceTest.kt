@@ -5,9 +5,11 @@ import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -103,11 +105,13 @@ class PreviewSurfaceDeviceTest {
             try {
                 ZipOutputStream(source.outputStream()).use { zip ->
                     zip.putNextEntry(ZipEntry("word/document.xml"))
+                    val lines = "<w:t>A line without a match</w:t><w:br/>".repeat(100)
                     zip.write(
                         (
                             "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
                                 "<w:body><w:p><w:r><w:t>First needle</w:t></w:r></w:p>" +
-                                "<w:p><w:r><w:t>Second NEEDLE</w:t></w:r></w:p></w:body></w:document>"
+                                "<w:p><w:r><w:t>Second NEEDLE</w:t><w:br/>" + lines +
+                                "<w:t>Third needle</w:t></w:r></w:p></w:body></w:document>"
                         ).toByteArray(),
                     )
                     zip.closeEntry()
@@ -127,9 +131,19 @@ class PreviewSurfaceDeviceTest {
                 compose.onNode(
                     hasSetTextAction() and hasAnyAncestor(hasTestTag("docx_find")),
                 ).performTextInput("needle")
-                compose.onNodeWithText(context.getString(R.string.docx_match_count, 1, 2)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.docx_match_count, 1, 3)).assertIsDisplayed()
                 compose.onNodeWithTag("docx_next").performClick()
-                compose.onNodeWithText(context.getString(R.string.docx_match_count, 2, 2)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.docx_match_count, 2, 3)).assertIsDisplayed()
+                val reading = compose.onNode(hasAnyAncestor(hasTestTag("docx_reading_surface")) and hasScrollAction())
+                val second = reading.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+                compose.onNodeWithTag("docx_next").performClick()
+                compose.onNodeWithText(context.getString(R.string.docx_match_count, 3, 3)).assertIsDisplayed()
+                val third = reading.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+                assertTrue("Find did not move within the second paragraph", third > second)
+                compose.onNodeWithTag("docx_previous").performClick()
+                compose.onNodeWithText(context.getString(R.string.docx_match_count, 2, 3)).assertIsDisplayed()
+                val returned = reading.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+                assertTrue("Find did not return to the earlier match", returned < third)
                 compose.onNodeWithTag("preview_open_external").assertIsDisplayed()
             } finally {
                 try {

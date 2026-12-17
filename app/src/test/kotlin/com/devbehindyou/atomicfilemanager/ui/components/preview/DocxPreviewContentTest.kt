@@ -2,9 +2,11 @@ package com.devbehindyou.atomicfilemanager.ui.components.preview
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -24,6 +26,7 @@ import com.devbehindyou.atomicfilemanager.domain.model.FileNodeId
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
 import com.devbehindyou.atomicfilemanager.domain.model.StorageType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +52,26 @@ class DocxPreviewContentTest {
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("docx_find"))).performTextReplacement("absent")
         compose.onNodeWithText("0 of 0 matches (first 1,000)").assertIsDisplayed()
         compose.onNodeWithTag("docx_next").assertIsNotEnabled()
+    }
+
+    @Test
+    fun nextAndPreviousRevealMatchesWithinTheSameLongParagraph() {
+        val text = "first needle\n" + "a line without a match\n".repeat(100) + "last needle"
+        compose.setContent { DocxDocumentContent(document(text)) }
+        val find = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("docx_find")))
+        val readingList = compose.onNode(hasAnyAncestor(hasTestTag("docx_reading_surface")) and hasScrollAction())
+        find.performTextInput("needle")
+        compose.onNodeWithText("1 of 2 matches (first 1,000)").assertIsDisplayed()
+        val firstOffset = readingList.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        compose.onNodeWithTag("docx_next").performClick()
+        compose.onNodeWithText("2 of 2 matches (first 1,000)").assertIsDisplayed()
+        val lastOffset = readingList.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        assertTrue("The reader stayed at the start of the paragraph", lastOffset > firstOffset)
+        compose.onNodeWithTag("docx_previous").performClick()
+        compose.onNodeWithText("1 of 2 matches (first 1,000)").assertIsDisplayed()
+        val returnedOffset =
+            readingList.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        assertTrue("The reader did not return toward the first match", returnedOffset < lastOffset)
     }
 
     @Test
