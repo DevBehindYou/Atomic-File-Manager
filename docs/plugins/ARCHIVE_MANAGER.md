@@ -50,8 +50,21 @@ Duplicate-path rejection and inspection cancellation passed host checks. The FIL
 
 ### Native revamp archive browser
 
+- The extraction review uses a centered title with a visible Close button, a grouped destination label and picker, and wrapping footer actions. Its native journey checks the title alignment and both dismissal controls while retaining the original archive and any explicitly created folder.
+
 The contents card shows the real inspected entry count. Browse explicit and implicit folders one level at a time, move up with the button or Back, and open individual entry details. The detail sheet retains the original archive path and reports the inspected size metadata. Folder grouping only affects display. It does not feed paths to the extraction engine.
 
 The archive extraction review defaults to the parent folder and can select another existing destination through the shared folder picker. The review validates folder identity and writable, rename-capable access before queuing extraction. On a writable local destination, New folder opens the existing filename validation form. Confirming creation makes the folder and opens it in the picker. Extract here remains a separate confirmation. A previously created folder stays in place if the user cancels extraction.
 
 - **7 December 2026:** Added explicit local destination creation to the extraction review. No archive-format or engine changes. Automatic destination staging, wider provider validation and the visual matrix remain open.
+
+
+## v0.3 — Archive screen audit
+
+| Screen | Audit and change |
+| --- | --- |
+| Archive contents and folders | Added a cancellable name filter scoped to the current archive folder. Empty folders and empty search results have distinct messages. Close or Back clears the filter; entering another folder resets it. |
+| Entry details | Filtered rows still open the original entry path and metadata. The existing TAR regression covers duplicate names in different folders. |
+| Extraction review and destination | The pending review layout and new-folder chooser stay on their existing stack. The archive and destination are rechecked before queueing extraction. Password, cancellation and source integrity retain their native tests. |
+
+The v0.3 update includes archive folder search and the updated extraction review. [PR #195](https://github.com/DevBehindYou/Atomic-File-Manager/pull/195)

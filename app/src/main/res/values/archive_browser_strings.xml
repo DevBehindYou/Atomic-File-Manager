@@ -8,6 +8,9 @@
     <string name="archive_parent_folder">Up one folder</string>
     <string name="archive_loading_entries">Reading folder entries…</string>
     <string name="archive_empty_entries">This folder is empty.</string>
+    <string name="archive_search_entries">Search this archive folder</string>
+    <string name="archive_close_search">Close archive search</string>
+    <string name="archive_no_search_results">No matching entries in this folder.</string>
     <string name="archive_folder_entry">Folder</string>
     <string name="archive_entry_path">Path in archive</string>
     <string name="archive_entry_size">Size</string>

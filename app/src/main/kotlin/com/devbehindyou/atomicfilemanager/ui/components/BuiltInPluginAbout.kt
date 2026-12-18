@@ -92,7 +92,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_archive_features,
         R.string.plugin_archive_limits,
         AtomicIcons.Archive,
-        "0.2",
+        "0.3",
         "ZIP · TAR · 7Z",
     ),
 }

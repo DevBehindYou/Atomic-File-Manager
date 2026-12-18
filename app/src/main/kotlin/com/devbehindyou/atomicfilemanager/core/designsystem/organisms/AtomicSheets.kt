@@ -51,6 +51,7 @@ fun AtomicSheet(
     label: String,
     onDismiss: () -> Unit,
     scrollState: ScrollState = rememberScrollState(),
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = Atomic.colors
@@ -66,7 +67,11 @@ fun AtomicSheet(
             verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s16),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
-                AtomicText(label, AtomicTextRole.DisplayCard, color = colors.content)
+                if (header == null) {
+                    AtomicText(label, AtomicTextRole.DisplayCard, color = colors.content)
+                } else {
+                    header()
+                }
                 AtomicDivider(strong = true)
             }
             content()

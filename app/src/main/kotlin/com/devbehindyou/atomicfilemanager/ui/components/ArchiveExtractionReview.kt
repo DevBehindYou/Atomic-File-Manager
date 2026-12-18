@@ -1,6 +1,7 @@
 package com.devbehindyou.atomicfilemanager.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
@@ -18,12 +19,11 @@ import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVariant
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
-import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFact
-import com.devbehindyou.atomicfilemanager.core.designsystem.molecules.AtomicFactSheet
 import com.devbehindyou.atomicfilemanager.core.designsystem.organisms.AtomicSheet
 import com.devbehindyou.atomicfilemanager.data.volume.StorageVolumes
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
@@ -79,25 +79,37 @@ internal fun ArchiveExtractionReview(
         )
         return
     }
-    AtomicSheet(label = stringResource(R.string.archive_extraction_review), onDismiss = onDismiss) {
+    val title = stringResource(R.string.archive_extraction_review)
+    AtomicSheet(
+        label = title,
+        onDismiss = onDismiss,
+        header = {
+            BalancedPopupHeader(
+                title = title,
+                closeDescription = stringResource(R.string.archive_extraction_close_review),
+                onClose = onDismiss,
+                testTagPrefix = "archive_review",
+                buttonVariant = AtomicIconButtonVariant.Inset,
+            )
+        },
+    ) {
         AtomicText(source.displayName, AtomicTextRole.Name)
         AtomicText(
             pluralStringResource(R.plurals.archive_entry_count, entryCount, entryCount),
             AtomicTextRole.BodySecondary,
         )
-        if (loaded == null) AtomicLoading(stringResource(R.string.destination_loading))
-        if (folder != null) {
-            AtomicFactSheet(
-                listOf(AtomicFact(stringResource(R.string.archive_extraction_destination), folder.displayName)),
+        AtomicText(stringResource(R.string.archive_extraction_keeps_source), AtomicTextRole.BodySecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
+            AtomicText(stringResource(R.string.archive_extraction_destination), AtomicTextRole.Name)
+            if (loaded == null) AtomicLoading(stringResource(R.string.destination_loading))
+            if (folder != null) AtomicText(folder.displayName, AtomicTextRole.Body)
+            AtomicButton(
+                stringResource(R.string.archive_extraction_choose_folder),
+                onClick = { choosingFolder = true },
+                enabled = !checking,
+                variant = AtomicButtonVariant.Ghost,
             )
-            AtomicText(stringResource(R.string.archive_extraction_keeps_source), AtomicTextRole.BodySecondary)
         }
-        AtomicButton(
-            stringResource(R.string.archive_extraction_choose_folder),
-            onClick = { choosingFolder = true },
-            enabled = !checking,
-            variant = AtomicButtonVariant.Ghost,
-        )
         val problem = reviewError
         when {
             problem != null ->
@@ -105,7 +117,10 @@ internal fun ArchiveExtractionReview(
             loaded != null && (folder == null || !supportsExtraction(target)) ->
                 AtomicText(stringResource(R.string.destination_unavailable), AtomicTextRole.BodySecondary)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+        ) {
             AtomicButton(
                 stringResource(R.string.archive_extraction_cancel),
                 onClick = onDismiss,
