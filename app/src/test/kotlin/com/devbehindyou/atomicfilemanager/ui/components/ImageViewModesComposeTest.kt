@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -152,10 +153,28 @@ class ImageViewModesComposeTest {
         assertTrue(canvas.bottom <= fit.top)
     }
 
+    @Test
+    fun galleryFillsTheCanvasAndKeepsItsNeighbourThumbnailsAtTheBottom() {
+        val next = image.copy(id = FileNodeId.file("/image-view-mode-fixture/next.png"), name = "next.png")
+        show(100, 400, gallery = listOf(image, next))
+        val viewport = compose.onNodeWithTag("gallery_viewport").getUnclippedBoundsInRoot()
+        val stage = compose.onNodeWithTag("image_viewer_stage").getUnclippedBoundsInRoot()
+        val strip = compose.onNodeWithTag("image_gallery_filmstrip").getUnclippedBoundsInRoot()
+        assertEquals(viewport.left, stage.left)
+        assertEquals(viewport.right, stage.right)
+        assertEquals(viewport.top, stage.top)
+        assertTrue(stage.bottom <= strip.top)
+        assertTrue((viewport.bottom - strip.bottom).value in 0f..9f)
+
+        compose.onNodeWithTag("image_gallery_thumbnail_1").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("image_gallery_thumbnail_1").assertIsSelected()
+    }
+
     private fun show(
         width: Int,
         height: Int,
         useViewerStage: Boolean = false,
+        gallery: List<FileNode> = emptyList(),
     ): StateRestorationTester {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val bytes =
@@ -183,10 +202,14 @@ class ImageViewModesComposeTest {
             val view = LocalView.current
             SideEffect { imageView = view }
             AtomicTheme(darkTheme = false, wallpaperAccent = false) {
-                if (useViewerStage) {
-                    Box(Modifier.size(320.dp, 520.dp)) { ImageViewerStage(shown.value, container) }
-                } else {
-                    Box(Modifier.size(200.dp).testTag("mode_viewport")) { ZoomableImage(shown.value, container) }
+                when {
+                    gallery.isNotEmpty() ->
+                        Box(Modifier.size(320.dp, 520.dp).testTag("gallery_viewport")) {
+                            ImageGallery(gallery, 0, container, onPageChange = {})
+                        }
+                    useViewerStage ->
+                        Box(Modifier.size(320.dp, 520.dp)) { ImageViewerStage(shown.value, container) }
+                    else -> Box(Modifier.size(200.dp).testTag("mode_viewport")) { ZoomableImage(shown.value, container) }
                 }
             }
         }

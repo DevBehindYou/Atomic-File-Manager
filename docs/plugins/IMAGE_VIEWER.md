@@ -83,3 +83,8 @@ The single-image and gallery stages use the available preview height. The filmst
 ### Phone pinch correction
 
 On the API 34 phone, the off-center pinch regression drifted after zoom began with side letterboxing. Pinches now keep their original transform and focal point across pointer movement so intermediate pan limits do not discard the intended translation. A changed finger set starts a new gesture baseline. Physical retest is required.
+
+
+## IMG-B03: Canvas height and filmstrip placement
+
+The gallery fills the available viewport, with a one-row media header and a filmstrip anchored just above the bottom. When paging, the strip keeps the selected and next thumbnails visible where space allows. Existing fit, pinch, swipe and GIF behavior stays in the same viewer. [Candidate and validation](https://github.com/DevBehindYou/Atomic-File-Manager/pull/201)

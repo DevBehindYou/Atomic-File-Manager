@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -105,9 +105,9 @@ internal fun ImageGallery(
     }
     val scope = rememberCoroutineScope()
     Column(
-        Modifier.fillMaxSize().padding(AtomicSpacing.s16),
+        Modifier.fillMaxSize().padding(bottom = AtomicSpacing.s8),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
+        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
     ) {
         ImageStage(Modifier.weight(1f)) {
             HorizontalPager(
@@ -150,9 +150,7 @@ internal fun ImageViewerStage(
     node: FileNode,
     container: AppContainer,
 ) {
-    Box(Modifier.fillMaxSize().padding(AtomicSpacing.s16), contentAlignment = Alignment.Center) {
-        ImageStage(Modifier) { ZoomableImage(node, container) }
-    }
+    ImageStage(Modifier) { ZoomableImage(node, container) }
 }
 
 @Composable
@@ -162,9 +160,8 @@ private fun ImageStage(
 ) {
     Box(
         modifier =
-            modifier.widthIn(max = 960.dp).fillMaxSize()
-                .clip(AtomicShape.lg)
-                .background(Atomic.colors.surfaceInset)
+            modifier.fillMaxSize()
+                .background(Atomic.colors.background)
                 .testTag("image_viewer_stage"),
         content = content,
     )
@@ -177,12 +174,20 @@ private fun ImageFilmstrip(
     onSelect: (Int) -> Unit,
 ) {
     val strip = rememberLazyListState(initialFirstVisibleItemIndex = page)
-    LaunchedEffect(page) {
-        if (strip.layoutInfo.visibleItemsInfo.none { it.index == page }) strip.scrollToItem(page)
+    LaunchedEffect(page, images.size) {
+        val viewport = strip.layoutInfo
+        val selectedVisible = viewport.visibleItemsInfo.any { it.index == page }
+        val nextVisible =
+            page == images.lastIndex ||
+                viewport.visibleItemsInfo.any {
+                    it.index == page + 1 && it.offset + it.size <= viewport.viewportEndOffset
+                }
+        if (!selectedVisible || !nextVisible) strip.scrollToItem(page)
     }
     LazyRow(
         modifier = Modifier.fillMaxWidth().testTag("image_gallery_filmstrip"),
         state = strip,
+        contentPadding = PaddingValues(horizontal = AtomicSpacing.s8),
         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8, Alignment.CenterHorizontally),
     ) {
         itemsIndexed(images, key = { _, node -> node.id.raw }) { index, node ->

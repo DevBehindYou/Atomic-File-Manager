@@ -187,31 +187,34 @@ internal fun BuiltInFilePreviewPane(
         }
     val colors = Atomic.colors
     val previewType = remember(node) { resolvePreviewType(node) }
+    var videoExpanded by remember(node.id, node.modifiedAt, node.size) { mutableStateOf(false) }
     // Share and open-with act on the file the caller opened, so they hide once another image is shown.
     val actsOnShown = shown.id == node.id
     val shownOpenExternal =
         resolvePreviewExternalAction(node, shown, onOpenExternal, onOpenExternalForNode, openExternal)
 
     Column(modifier.background(colors.background).testTag("file_preview_pane")) {
-        ViewerChrome(
-            shown = recentSource,
-            type = previewType,
-            position =
-                images?.first?.let {
-                        list ->
-                    Gallery.position(list.indexOfFirst { it.id == shown.id }, list.size)
-                },
-            actions =
-                ViewerActions(
-                    onClose = {
-                        preparationRequest.dispose()
-                        onClose()
+        if (!videoExpanded) {
+            ViewerChrome(
+                shown = recentSource,
+                type = previewType,
+                position =
+                    images?.first?.let {
+                            list ->
+                        Gallery.position(list.indexOfFirst { it.id == shown.id }, list.size)
                     },
-                    onShare = onShare.takeIf { actsOnShown },
-                    onOpenExternal = shownOpenExternal,
-                ),
-            openingExternal = openingExternal,
-        )
+                actions =
+                    ViewerActions(
+                        onClose = {
+                            preparationRequest.dispose()
+                            onClose()
+                        },
+                        onShare = onShare.takeIf { actsOnShown },
+                        onOpenExternal = shownOpenExternal,
+                    ),
+                openingExternal = openingExternal,
+            )
+        }
         if (openingExternal) {
             ExternalPreparationStatus(
                 preparation,
@@ -238,7 +241,8 @@ internal fun BuiltInFilePreviewPane(
                     PreviewType.ARCHIVE ->
                         key(node.previewSourceKey()) { ArchivePreviewContent(node, container) }
                     PreviewType.AUDIO -> AudioPreviewContent(node, container)
-                    PreviewType.VIDEO -> VideoPreviewContent(node, container)
+                    PreviewType.VIDEO ->
+                        VideoPreviewContent(node, container, onExpandedChange = { videoExpanded = it })
                     PreviewType.GENERIC -> GenericFileContent(node, container, shownOpenExternal, openingExternal)
                 }
             }

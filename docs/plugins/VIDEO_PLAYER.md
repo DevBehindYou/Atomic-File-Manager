@@ -65,3 +65,8 @@ The codec matrix, expanded screen visual matrix and physical focus acceptance re
 ### Adaptive viewer sizing
 
 The playback frame uses the decoded video proportions, including pixel aspect ratio, with prepared metadata as a fallback. The seek and playback controls follow the frame. Short windows can scroll, and expanded presentation keeps the existing Media3 player and resume session.
+
+
+## VID-B03: Portrait playback and controls
+
+The supplied 1080 by 1920 WebM reproduced a narrow playback frame on the installed phone. The first proportions candidate widened the frame but could push playback controls below the viewport. The updated video screen reserves measured space for controls, uses a compact header, and provides full screen with an Exit control and the same player instance. [Candidate and validation](https://github.com/DevBehindYou/Atomic-File-Manager/pull/201)
