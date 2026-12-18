@@ -61,3 +61,5 @@ The viewer frames the existing renderer in a width-limited reading card and expo
 | Bounded-preview notice | Both modes retain the disclosure when the reader returns only part of the source. Rendering and format bounds keep their existing enforcement. |
 
 The v0.3 update includes the Reading/Raw presentation and position retention. [PR #188](https://github.com/DevBehindYou/Atomic-File-Manager/pull/188)
+
+P30 uses a native reading card and selectable display modes over the existing renderer. Full prototype comparison remains open.
