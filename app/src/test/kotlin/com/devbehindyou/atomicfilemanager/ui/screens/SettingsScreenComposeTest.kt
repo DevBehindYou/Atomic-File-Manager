@@ -15,6 +15,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
 import com.devbehindyou.atomicfilemanager.domain.model.AppSettings
 import com.devbehindyou.atomicfilemanager.domain.model.ThemeMode
 import com.devbehindyou.atomicfilemanager.domain.repository.SettingsRepository
+import com.devbehindyou.atomicfilemanager.ui.components.BuiltInPlugin
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,23 +131,14 @@ class SettingsScreenComposeTest {
         show()
         val initial = repository.settings.value
         compose.onNodeWithContentDescription("In-app plugins").performScrollTo().performClick()
-        val plugins =
-            listOf(
-                "image",
-                "video",
-                "audio",
-                "pdf",
-                "document",
-                "code",
-                "markdown",
-                "archive",
-            )
-        plugins.forEach { plugin ->
-            compose.onNodeWithTag("plugins_details_$plugin").performScrollTo().performClick()
-            compose.onNodeWithText("Version v0.2").performScrollTo().assertIsDisplayed()
+        BuiltInPlugin.entries.forEach { plugin ->
+            val name = plugin.name.lowercase()
+            val version = "Version v${plugin.version}"
+            compose.onNodeWithTag("plugins_details_$name").performScrollTo().performClick()
+            compose.onNodeWithText(version).performScrollTo().assertIsDisplayed()
             compose.onNodeWithContentDescription("Current limitations").assertExists()
             compose.onNodeWithContentDescription("Back to plugins").performClick()
-            compose.onNodeWithText("Version v0.2").assertDoesNotExist()
+            compose.onNodeWithText(version).assertDoesNotExist()
         }
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithTag("settings_screen").assertExists()

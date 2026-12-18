@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -66,6 +67,9 @@ class AudioWavDeviceTest {
                     hasControl("Play") && compose.onAllNodesWithText("0:08").fetchSemanticsNodes().isNotEmpty()
                 }
                 assertEquals("WAV preview should start paused at zero", 0f, positionMs(), 0f)
+                val artwork = compose.onNodeWithTag("audio_artwork_stage").getUnclippedBoundsInRoot()
+                assertTrue("The artwork placeholder should be compact", (artwork.bottom - artwork.top).value < 120f)
+                compose.onNodeWithTag("audio_speed").assertIsDisplayed()
 
                 clickControl("Play")
                 awaitPlayingPosition(1_000f)

@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -134,6 +136,7 @@ private fun AudioPreparationFailure(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioPlayerView(
     node: FileNode,
@@ -192,7 +195,7 @@ private fun AudioPlayerView(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = AtomicSpacing.s16, vertical = AtomicSpacing.s16),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s16, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12, Alignment.CenterVertically),
     ) {
         PlaybackFailure(player)
         AudioArtworkCard(artwork = media.metadata.artwork)
@@ -225,26 +228,32 @@ private fun AudioPlayerView(
                 currentPositionMs = player.currentPosition
             },
         )
-        AtomicChip(
-            label = "Speed ${PlaybackSpeeds.label(speed)}",
-            selected = speed != 1f,
-            onSelectedChange = {
-                speed = PlaybackSpeeds.next(speed)
-                player.setPlaybackSpeed(speed)
-            },
-            modifier = Modifier.testTag("audio_speed"),
-        )
-        val details = AudioTagText.facts(media.metadata)
-        if (details.isNotEmpty()) {
-            var showDetails by remember(node.id) { mutableStateOf(false) }
-            AtomicButton(
-                if (showDetails) "Hide details" else "Details",
-                onClick = { showDetails = !showDetails },
-                variant = AtomicButtonVariant.Text,
-                modifier = Modifier.testTag("audio_details"),
+        val details = remember(media.metadata) { AudioTagText.facts(media.metadata) }
+        var showDetails by remember(node.id) { mutableStateOf(false) }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
+        ) {
+            AtomicChip(
+                label = "Speed ${PlaybackSpeeds.label(speed)}",
+                selected = speed != 1f,
+                onSelectedChange = {
+                    speed = PlaybackSpeeds.next(speed)
+                    player.setPlaybackSpeed(speed)
+                },
+                modifier = Modifier.testTag("audio_speed"),
             )
-            if (showDetails) AtomicFactSheet(details)
+            if (details.isNotEmpty()) {
+                AtomicButton(
+                    if (showDetails) "Hide details" else "Details",
+                    onClick = { showDetails = !showDetails },
+                    variant = AtomicButtonVariant.Ghost,
+                    modifier = Modifier.testTag("audio_details"),
+                )
+            }
         }
+        if (showDetails && details.isNotEmpty()) AtomicFactSheet(details)
     }
 }
 
@@ -255,15 +264,15 @@ private fun AudioArtworkCard(artwork: Bitmap?) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 260.dp)
+                .heightIn(min = if (artwork == null) 88.dp else 164.dp)
                 .background(colors.surfaceInset, AtomicShape.lg)
-                .padding(AtomicSpacing.s24)
+                .padding(AtomicSpacing.s12)
                 .testTag("audio_artwork_stage"),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .widthIn(max = 140.dp)
+                .widthIn(max = if (artwork == null) 56.dp else 140.dp)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(AtomicShape.lg)
@@ -282,7 +291,7 @@ private fun AudioArtworkCard(artwork: Bitmap?) {
                     imageVector = AtomicIcons.Audio,
                     contentDescription = null,
                     tint = colors.accentText,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(32.dp),
                 )
             }
         }
@@ -294,9 +303,8 @@ private fun AudioTrackInfo(
     node: FileNode,
     media: PreparedMedia,
 ) {
-    val title = media.metadata.title ?: node.displayName
-    val artist = media.metadata.artist ?: "Unknown Artist"
-    val album = media.metadata.album?.takeIf { it.isNotBlank() }
+    val title = media.metadata.title?.takeIf { it.isNotBlank() } ?: node.displayName
+    val credits = listOfNotNull(media.metadata.artist, media.metadata.album).filter(String::isNotBlank)
 
     Column(
         Modifier.fillMaxWidth(),
@@ -304,12 +312,14 @@ private fun AudioTrackInfo(
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
     ) {
         AtomicText(title, AtomicTextRole.NameLarge, textAlign = TextAlign.Center, maxLines = 2)
-        AtomicText(
-            if (album != null) "$artist • $album" else artist,
-            AtomicTextRole.BodySecondary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
+        if (credits.isNotEmpty()) {
+            AtomicText(
+                credits.joinToString(" · "),
+                AtomicTextRole.BodySecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
+        }
     }
 }
 
