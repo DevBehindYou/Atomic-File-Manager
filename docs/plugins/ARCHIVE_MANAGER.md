@@ -67,4 +67,4 @@ The archive extraction review defaults to the parent folder and can select anoth
 | Entry details | Filtered rows still open the original entry path and metadata. The existing TAR regression covers duplicate names in different folders. |
 | Extraction review and destination | The pending review layout and new-folder chooser stay on their existing stack. The archive and destination are rechecked before queueing extraction. Password, cancellation and source integrity retain their native tests. |
 
-Changelog: v0.3 includes archive folder search and the updated extraction review. [PR #195](https://github.com/DevBehindYou/Atomic-File-Manager/pull/195)
+The v0.3 update includes archive folder search and the updated extraction review. [PR #195](https://github.com/DevBehindYou/Atomic-File-Manager/pull/195)

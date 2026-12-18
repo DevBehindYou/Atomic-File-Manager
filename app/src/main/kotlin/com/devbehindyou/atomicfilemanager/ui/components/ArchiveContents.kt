@@ -145,8 +145,10 @@ internal fun ArchiveContents(
                 value =
                     withContext(Dispatchers.Default) {
                         val children = archiveFolderRows(entries, folder)
-                        if (filter.isEmpty()) children else children.filter { row ->
-                            row.name.contains(filter, ignoreCase = true)
+                        if (filter.isEmpty()) {
+                            children
+                        } else {
+                            children.filter { row -> row.name.contains(filter, ignoreCase = true) }
                         }
                     }
             }
