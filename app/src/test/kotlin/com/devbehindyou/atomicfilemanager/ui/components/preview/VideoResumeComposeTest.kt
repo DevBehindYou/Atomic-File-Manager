@@ -122,6 +122,21 @@ class VideoResumeComposeTest {
     }
 
     @Test
+    fun portraitStageFitsTheSourceAndKeepsTheSeekControlsBelowIt() {
+        val container = container(videoWidth = 720, videoHeight = 1280)
+        compose.setContent {
+            AtomicTheme(darkTheme = false, wallpaperAccent = false) {
+                VideoPreviewContent(node(), container, resumeMemory = memory)
+            }
+        }
+        awaitPlayer()
+        val stage = compose.onNodeWithTag("video_stage").getUnclippedBoundsInRoot()
+        val transport = compose.onNodeWithTag("video_transport").getUnclippedBoundsInRoot()
+        assertEquals(720f / 1280f, (stage.right - stage.left).value / (stage.bottom - stage.top).value, 0.05f)
+        assertTrue("Playback controls should be adjacent to the video", (transport.top - stage.bottom).value in 0f..12f)
+    }
+
+    @Test
     fun reopeningTheSameRevisionResumesWhereItWasClosed() {
         show()
         val first = awaitPlayer()
@@ -321,11 +336,14 @@ class VideoResumeComposeTest {
 
     private fun revision() = VideoRevision.of(node())!!
 
-    private fun container(): AppContainer =
+    private fun container(
+        videoWidth: Int = 0,
+        videoHeight: Int = 0,
+    ): AppContainer =
         object : AppContainer by DefaultAppContainer(app) {
             override val mediaPreviewHelper =
                 MediaPreviewHelper(app, io = Dispatchers.Unconfined, metadataReader = {
-                    MediaMetadata(null, null, null, DURATION_MS, 0, 0, null, null)
+                    MediaMetadata(null, null, null, DURATION_MS, videoWidth, videoHeight, null, null)
                 }) { InMemoryBackend() }
         }
 

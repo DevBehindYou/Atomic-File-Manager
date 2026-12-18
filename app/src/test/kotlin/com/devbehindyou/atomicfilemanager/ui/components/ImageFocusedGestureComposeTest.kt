@@ -12,8 +12,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -62,32 +62,39 @@ class ImageFocusedGestureComposeTest {
     @Test
     fun doubleTapKeepsTheTappedImagePointUnderTheFinger() {
         show(width = 100, height = 100, marker = true)
-        assertPixel(0.7f, 0.5f, Color.GREEN)
-        compose.onNodeWithTag("gesture_viewport").performTouchInput { doubleClick(Offset(width * 0.7f, height * 0.5f)) }
-        assertPixel(0.7f, 0.5f, Color.GREEN)
-        compose.onNodeWithTag("gesture_viewport").performTouchInput { doubleClick(Offset(width * 0.7f, height * 0.5f)) }
-        assertPixel(0.7f, 0.5f, Color.GREEN)
+        assertPixel(markerX(0.7f), 0.5f, Color.GREEN)
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput {
+            doubleClick(squarePoint(width, height, 0.7f, 0.5f))
+        }
+        assertPixel(markerX(0.7f), 0.5f, Color.GREEN)
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput {
+            doubleClick(squarePoint(width, height, 0.7f, 0.5f))
+        }
+        assertPixel(markerX(0.7f), 0.5f, Color.GREEN)
     }
 
     @Test
     fun pinchKeepsItsOffCenterImagePointStationary() {
         show(width = 100, height = 100, marker = true)
-        compose.onNodeWithTag("gesture_viewport").performTouchInput {
+        assertPixel(markerX(0.7f), 0.5f, Color.GREEN)
+        assertPixel(markerX(0.77f), 0.5f, Color.RED)
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput {
             pinch(
-                start0 = Offset(width * 0.65f, height * 0.4f),
-                start1 = Offset(width * 0.75f, height * 0.6f),
-                end0 = Offset(width * 0.6f, height * 0.3f),
-                end1 = Offset(width * 0.8f, height * 0.7f),
+                start0 = squarePoint(width, height, 0.65f, 0.4f),
+                start1 = squarePoint(width, height, 0.75f, 0.6f),
+                end0 = squarePoint(width, height, 0.6f, 0.3f),
+                end1 = squarePoint(width, height, 0.8f, 0.7f),
             )
         }
-        assertPixel(0.7f, 0.5f, Color.GREEN)
+        assertPixel(markerX(0.7f), 0.5f, Color.GREEN)
+        assertPixel(markerX(0.77f), 0.5f, Color.GREEN)
     }
 
     @Test
     fun wideLetterboxedImageCannotBeDraggedOffItsShortAxis() {
         show(width = 400, height = 100, marker = false)
-        compose.onNodeWithTag("gesture_viewport").performTouchInput { doubleClick(center) }
-        compose.onNodeWithTag("gesture_viewport").performTouchInput {
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput { doubleClick(center) }
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput {
             swipe(start = center, end = Offset(center.x, height * 0.9f))
         }
         assertPixel(0.5f, 0.5f, Color.RED)
@@ -96,8 +103,8 @@ class ImageFocusedGestureComposeTest {
     @Test
     fun tallLetterboxedImageCannotBeDraggedOffItsShortAxis() {
         show(width = 100, height = 400, marker = false)
-        compose.onNodeWithTag("gesture_viewport").performTouchInput { doubleClick(center) }
-        compose.onNodeWithTag("gesture_viewport").performTouchInput {
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput { doubleClick(center) }
+        compose.onNodeWithTag("image_gesture_canvas").performTouchInput {
             swipe(start = center, end = Offset(width * 0.9f, center.y))
         }
         assertPixel(0.5f, 0.5f, Color.RED)
@@ -136,7 +143,7 @@ class ImageFocusedGestureComposeTest {
             val view = LocalView.current
             SideEffect { imageView = view }
             AtomicTheme(darkTheme = false, wallpaperAccent = false) {
-                Box(Modifier.size(200.dp).testTag("gesture_viewport")) { ZoomableImage(image, container) }
+                Box(Modifier.size(200.dp)) { ZoomableImage(image, container) }
             }
         }
         compose.waitForIdle()
@@ -146,13 +153,30 @@ class ImageFocusedGestureComposeTest {
         }
     }
 
+    private fun markerX(fraction: Float): Float {
+        val bounds = compose.onNodeWithTag("image_gesture_canvas").getUnclippedBoundsInRoot()
+        val width = bounds.right - bounds.left
+        val height = bounds.bottom - bounds.top
+        return 0.5f + (fraction - 0.5f) * minOf(1f, height.value / width.value)
+    }
+
+    private fun squarePoint(
+        width: Int,
+        height: Int,
+        x: Float,
+        y: Float,
+    ): Offset {
+        val side = minOf(width, height)
+        return Offset(width / 2f + (x - 0.5f) * side, height / 2f + (y - 0.5f) * side)
+    }
+
     private fun assertPixel(
         x: Float,
         y: Float,
         expected: Int,
     ) {
         compose.waitForIdle()
-        val bounds = compose.onNodeWithTag("gesture_viewport").fetchSemanticsNode().boundsInRoot
+        val bounds = compose.onNodeWithTag("image_gesture_canvas").fetchSemanticsNode().boundsInRoot
         compose.runOnIdle {
             val pixels = Bitmap.createBitmap(imageView.width, imageView.height, Bitmap.Config.ARGB_8888)
             try {

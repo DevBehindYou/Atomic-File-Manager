@@ -15,13 +15,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -83,9 +82,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private const val DOUBLE_TAP_ZOOM = 2.5f
-private const val IMAGE_STAGE_RATIO = 4f / 3f
 private const val ZOOM_STEP = 0.25f
-private val maxImageStageHeight = 510.dp
 private val filmstripTileWidth = 68.dp
 private val filmstripTileHeight = 62.dp
 private val filmstripThumbnailSize = 52.dp
@@ -107,45 +104,42 @@ internal fun ImageGallery(
         snapshotFlow { pager.currentPage }.collect { page -> images.getOrNull(page)?.let(onPageChange) }
     }
     val scope = rememberCoroutineScope()
-    BoxWithConstraints(Modifier.fillMaxSize().padding(AtomicSpacing.s16)) {
-        val stageHeight = (maxHeight - filmstripTileHeight - AtomicSpacing.s12).coerceAtLeast(0.dp)
-        Column(
-            Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s12),
-        ) {
-            ImageStage(Modifier.fillMaxWidth().heightIn(max = stageHeight)) {
-                HorizontalPager(
-                    state = pager,
-                    userScrollEnabled = zoomedPage != pager.currentPage,
-                    beyondViewportPageCount = 1,
-                    key = { images[it].id.raw },
-                    modifier = Modifier.fillMaxSize().testTag("image_gallery"),
-                ) { page ->
-                    ZoomableImage(
-                        node = images[page],
-                        container = container,
-                        onZoomChange = { zoomed ->
-                            if (page == pager.currentPage) zoomedPage = if (zoomed) page else -1
-                        },
-                        isActive = page == pager.currentPage,
-                    )
-                }
-                AtomicText(
-                    Gallery.position(pager.currentPage, images.size),
-                    AtomicTextRole.MonoMeta,
-                    modifier =
-                        Modifier.align(Alignment.TopStart)
-                            .padding(AtomicSpacing.s8)
-                            .background(Atomic.colors.surfaceInset, AtomicShape.lg)
-                            .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s4)
-                            .testTag("image_gallery_position"),
+    Column(
+        Modifier.fillMaxSize().padding(bottom = AtomicSpacing.s8),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
+    ) {
+        ImageStage(Modifier.weight(1f)) {
+            HorizontalPager(
+                state = pager,
+                userScrollEnabled = zoomedPage != pager.currentPage,
+                beyondViewportPageCount = 1,
+                key = { images[it].id.raw },
+                modifier = Modifier.fillMaxSize().testTag("image_gallery"),
+            ) { page ->
+                ZoomableImage(
+                    node = images[page],
+                    container = container,
+                    onZoomChange = { zoomed ->
+                        if (page == pager.currentPage) zoomedPage = if (zoomed) page else -1
+                    },
+                    isActive = page == pager.currentPage,
                 )
             }
-            ImageFilmstrip(images, pager.currentPage) { page ->
-                scope.launch {
-                    pager.scrollToPage(page)
-                }
+            AtomicText(
+                Gallery.position(pager.currentPage, images.size),
+                AtomicTextRole.MonoMeta,
+                modifier =
+                    Modifier.align(Alignment.TopStart)
+                        .padding(AtomicSpacing.s8)
+                        .background(Atomic.colors.surfaceInset, AtomicShape.lg)
+                        .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s4)
+                        .testTag("image_gallery_position"),
+            )
+        }
+        ImageFilmstrip(images, pager.currentPage) { page ->
+            scope.launch {
+                pager.scrollToPage(page)
             }
         }
     }
@@ -156,9 +150,7 @@ internal fun ImageViewerStage(
     node: FileNode,
     container: AppContainer,
 ) {
-    ImageStage(Modifier.fillMaxSize().padding(AtomicSpacing.s16)) {
-        ZoomableImage(node, container)
-    }
+    ImageStage(Modifier) { ZoomableImage(node, container) }
 }
 
 @Composable
@@ -166,17 +158,13 @@ private fun ImageStage(
     modifier: Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
-        val width = minOf(maxWidth, maxHeight.coerceAtMost(maxImageStageHeight) * IMAGE_STAGE_RATIO)
-        Box(
-            modifier =
-                Modifier.size(width, width / IMAGE_STAGE_RATIO)
-                    .clip(AtomicShape.lg)
-                    .background(Atomic.colors.surfaceInset)
-                    .testTag("image_viewer_stage"),
-            content = content,
-        )
-    }
+    Box(
+        modifier =
+            modifier.fillMaxSize()
+                .background(Atomic.colors.background)
+                .testTag("image_viewer_stage"),
+        content = content,
+    )
 }
 
 @Composable
@@ -186,12 +174,20 @@ private fun ImageFilmstrip(
     onSelect: (Int) -> Unit,
 ) {
     val strip = rememberLazyListState(initialFirstVisibleItemIndex = page)
-    LaunchedEffect(page) {
-        if (strip.layoutInfo.visibleItemsInfo.none { it.index == page }) strip.scrollToItem(page)
+    LaunchedEffect(page, images.size) {
+        val viewport = strip.layoutInfo
+        val selectedVisible = viewport.visibleItemsInfo.any { it.index == page }
+        val nextVisible =
+            page == images.lastIndex ||
+                viewport.visibleItemsInfo.any {
+                    it.index == page + 1 && it.offset + it.size <= viewport.viewportEndOffset
+                }
+        if (!selectedVisible || !nextVisible) strip.scrollToItem(page)
     }
     LazyRow(
         modifier = Modifier.fillMaxWidth().testTag("image_gallery_filmstrip"),
         state = strip,
+        contentPadding = PaddingValues(horizontal = AtomicSpacing.s8),
         horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8, Alignment.CenterHorizontally),
     ) {
         itemsIndexed(images, key = { _, node -> node.id.raw }) { index, node ->
@@ -293,11 +289,12 @@ internal fun ZoomableImageSurface(
     }
 
     fun updateTransform(
+        start: ImageTransform,
         value: Float,
         focus: Offset,
         pan: Offset,
     ) {
-        transform = ImageTransformGeometry.update(transform, value, focus, pan, imageSize, viewport.toSize())
+        transform = ImageTransformGeometry.update(start, value, focus, pan, imageSize, viewport.toSize())
         onZoomChange(transform.scale > 1f)
     }
     Box(Modifier.fillMaxSize()) {
@@ -326,7 +323,7 @@ internal fun ZoomableImageSurface(
                 transform.scale,
                 minimumScale = 1f,
                 onZoom = { zoom ->
-                    updateTransform(zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
+                    updateTransform(transform, zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
                 },
                 modifier = Modifier.align(Alignment.TopEnd),
             )
@@ -348,6 +345,7 @@ private fun ZoomableStillImageSurface(
     fun currentTransform(): ImageTransform = ImageViewModes.transform(view, imageSize, viewport.toSize())
 
     fun updateTransform(
+        start: ImageTransform,
         value: Float,
         focus: Offset,
         pan: Offset,
@@ -355,7 +353,7 @@ private fun ZoomableStillImageSurface(
         val viewportSize = viewport.toSize()
         val updated =
             ImageTransformGeometry.update(
-                currentTransform(),
+                start,
                 value,
                 focus,
                 pan,
@@ -371,26 +369,33 @@ private fun ZoomableStillImageSurface(
     LaunchedEffect(isActive, transform.scale) {
         if (isActive) onZoomChange(transform.scale > 1f)
     }
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        ImageGestureSurface(
-            node,
-            transform,
-            currentTransform = ::currentTransform,
-            onViewportChange = { viewport = it },
-            onTransform = ::updateTransform,
-            content = content,
-        )
-        if (viewport.width > 0 && viewport.height > 0) {
-            ImageZoomControls(
-                transform.scale,
-                minimumScale = ImageViewModes.minimumScale(imageSize, viewport.toSize()),
-                onZoom = { zoom ->
-                    updateTransform(zoom, Offset(viewport.width / 2f, viewport.height / 2f), Offset.Zero)
-                },
-                modifier = Modifier.align(Alignment.TopEnd),
+    Column(Modifier.fillMaxSize().clipToBounds()) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            ImageGestureSurface(
+                node,
+                transform,
+                currentTransform = ::currentTransform,
+                onViewportChange = { viewport = it },
+                onTransform = ::updateTransform,
+                content = content,
             )
+            if (viewport.width > 0 && viewport.height > 0) {
+                ImageZoomControls(
+                    transform.scale,
+                    minimumScale = ImageViewModes.minimumScale(imageSize, viewport.toSize()),
+                    onZoom = { zoom ->
+                        updateTransform(
+                            currentTransform(),
+                            zoom,
+                            Offset(viewport.width / 2f, viewport.height / 2f),
+                            Offset.Zero,
+                        )
+                    },
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
+            }
         }
-        // A sibling above the image pointer target keeps control gestures separate from image pan.
+        // Reserve space for controls below the image so Fit screen can show the entire photo.
         ImageViewControls(
             view,
             imageSize,
@@ -399,7 +404,7 @@ private fun ZoomableStillImageSurface(
                 view = ImageViewState(mode)
                 onZoomChange((ImageViewModes.scale(mode, imageSize, viewport.toSize()) ?: 1f) > 1f)
             },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier,
         )
     }
 }
@@ -410,7 +415,7 @@ private fun ImageGestureSurface(
     transform: ImageTransform,
     currentTransform: () -> ImageTransform,
     onViewportChange: (IntSize) -> Unit,
-    onTransform: (Float, Offset, Offset) -> Unit,
+    onTransform: (ImageTransform, Float, Offset, Offset) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
     Box(
@@ -418,28 +423,52 @@ private fun ImageGestureSurface(
             Modifier
                 .fillMaxSize()
                 .clipToBounds()
+                .testTag("image_gesture_canvas")
                 .onSizeChanged(onViewportChange)
                 .pointerInput(node.id) {
                     detectTapGestures(onDoubleTap = { tap ->
-                        onTransform(if (currentTransform().scale > 1f) 1f else DOUBLE_TAP_ZOOM, tap, Offset.Zero)
+                        val start = currentTransform()
+                        onTransform(start, if (start.scale > 1f) 1f else DOUBLE_TAP_ZOOM, tap, Offset.Zero)
                     })
                 }
                 .pointerInput(node.id) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
+                        var pinchStart: ImageTransform? = null
+                        var pinchOrigin = Offset.Unspecified
+                        var pinchZoom = 1f
+                        var pinchPan = Offset.Zero
                         do {
                             val event = awaitPointerEvent()
                             val fingers = event.changes.count { it.pressed }
-                            // Leave one finger on a fitted or smaller image to the pager.
-                            val scale = currentTransform().scale
-                            if (fingers > 1 || (fingers == 1 && scale > 1f)) {
-                                onTransform(
-                                    scale * event.calculateZoom(),
-                                    event.calculateCentroid(useCurrent = false),
-                                    event.calculatePan(),
-                                )
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            val pointerSetChanged = event.changes.any { it.pressed != it.previousPressed }
+                            val current = currentTransform()
+                            if (pointerSetChanged || fingers < 2) pinchStart = null
+                            when {
+                                fingers > 1 && !pointerSetChanged -> {
+                                    // Start from the same focal point even while a letterboxed axis cannot yet pan.
+                                    val start =
+                                        pinchStart ?: current.also {
+                                            pinchStart = it
+                                            pinchOrigin = event.calculateCentroid(useCurrent = false)
+                                            pinchZoom = 1f
+                                            pinchPan = Offset.Zero
+                                        }
+                                    pinchZoom *= event.calculateZoom()
+                                    pinchPan += event.calculatePan()
+                                    onTransform(start, start.scale * pinchZoom, pinchOrigin, pinchPan)
+                                }
+                                fingers == 1 && current.scale > 1f && !pointerSetChanged -> {
+                                    onTransform(
+                                        current,
+                                        current.scale,
+                                        event.calculateCentroid(useCurrent = false),
+                                        event.calculatePan(),
+                                    )
+                                }
+                                else -> continue
                             }
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
                         } while (event.changes.any { it.pressed })
                     }
                 },

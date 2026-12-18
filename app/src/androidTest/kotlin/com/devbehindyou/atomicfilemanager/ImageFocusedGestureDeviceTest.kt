@@ -9,9 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,31 +46,31 @@ class ImageFocusedGestureDeviceTest {
     @Test
     fun doubleTapKeepsTheSelectedPointAndActuallyMagnifiesItsMarker() =
         withImage(width = 100, height = 100, marker = true) {
-            assertPixel(0.7f, 0.5f, green = true)
-            assertPixel(0.8f, 0.5f, green = false)
+            assertPixel(markerX(0.7f), 0.5f, green = true)
+            assertPixel(markerX(0.8f), 0.5f, green = false)
             compose.onNodeWithTag(VIEWPORT).performTouchInput {
-                doubleClick(Offset(width * 0.7f, height * 0.5f))
+                doubleClick(squarePoint(width, height, 0.7f, 0.5f))
             }
             // Retaining the focal point alone would also pass if no zoom happened.
-            assertPixel(0.7f, 0.5f, green = true)
-            assertPixel(0.8f, 0.5f, green = true)
+            assertPixel(markerX(0.7f), 0.5f, green = true)
+            assertPixel(markerX(0.8f), 0.5f, green = true)
         }
 
     @Test
     fun pinchKeepsItsOffCenterPointAndActuallyMagnifiesItsMarker() =
         withImage(width = 100, height = 100, marker = true) {
-            assertPixel(0.7f, 0.5f, green = true)
-            assertPixel(0.77f, 0.5f, green = false)
+            assertPixel(markerX(0.7f), 0.5f, green = true)
+            assertPixel(markerX(0.77f), 0.5f, green = false)
             compose.onNodeWithTag(VIEWPORT).performTouchInput {
                 pinch(
-                    start0 = Offset(width * 0.65f, height * 0.4f),
-                    start1 = Offset(width * 0.75f, height * 0.6f),
-                    end0 = Offset(width * 0.6f, height * 0.3f),
-                    end1 = Offset(width * 0.8f, height * 0.7f),
+                    start0 = squarePoint(width, height, 0.65f, 0.4f),
+                    start1 = squarePoint(width, height, 0.75f, 0.6f),
+                    end0 = squarePoint(width, height, 0.6f, 0.3f),
+                    end1 = squarePoint(width, height, 0.8f, 0.7f),
                 )
             }
-            assertPixel(0.7f, 0.5f, green = true)
-            assertPixel(0.77f, 0.5f, green = true)
+            assertPixel(markerX(0.7f), 0.5f, green = true)
+            assertPixel(markerX(0.77f), 0.5f, green = true)
         }
 
     @Test
@@ -88,7 +88,7 @@ class ImageFocusedGestureDeviceTest {
     fun zoomedTallImageCannotLeaveItsShortAxisAfterHorizontalDrag() =
         withImage(width = 100, height = 400, marker = false) {
             compose.onNodeWithTag(VIEWPORT).performTouchInput { doubleClick(center) }
-            assertPixel(0.25f, 0.5f, green = false)
+            assertPixel(markerX(0.25f), 0.5f, green = false)
             compose.onNodeWithTag(VIEWPORT).performTouchInput {
                 swipe(start = center, end = Offset(width * 0.9f, center.y))
             }
@@ -132,7 +132,7 @@ class ImageFocusedGestureDeviceTest {
                 }
             compose.setContent {
                 AtomicTheme(darkTheme = true, wallpaperAccent = false) {
-                    Box(Modifier.size(200.dp).testTag(VIEWPORT)) {
+                    Box(Modifier.size(200.dp)) {
                         if (shown.value) ZoomableImage(node, container)
                     }
                 }
@@ -170,6 +170,23 @@ class ImageFocusedGestureDeviceTest {
                 assertTrue(failures.joinToString(), failures.isEmpty())
             }
         }
+    }
+
+    private fun markerX(fraction: Float): Float {
+        val bounds = compose.onNodeWithTag(VIEWPORT).getUnclippedBoundsInRoot()
+        val width = bounds.right - bounds.left
+        val height = bounds.bottom - bounds.top
+        return 0.5f + (fraction - 0.5f) * minOf(1f, height.value / width.value)
+    }
+
+    private fun squarePoint(
+        width: Int,
+        height: Int,
+        x: Float,
+        y: Float,
+    ): Offset {
+        val side = minOf(width, height)
+        return Offset(width / 2f + (x - 0.5f) * side, height / 2f + (y - 0.5f) * side)
     }
 
     private fun assertPixel(
@@ -223,6 +240,6 @@ class ImageFocusedGestureDeviceTest {
         directory.listFiles().orEmpty().associate { it.canonicalFile to (it.length() to it.lastModified()) }
 
     private companion object {
-        const val VIEWPORT = "image_gesture_device_viewport"
+        const val VIEWPORT = "image_gesture_canvas"
     }
 }

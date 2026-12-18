@@ -1,10 +1,13 @@
 package com.devbehindyou.atomicfilemanager.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +45,7 @@ internal fun ViewerChrome(
     openingExternal: Boolean,
 ) {
     val plugin = type.builtInPlugin()
+    val compact = type == PreviewType.IMAGE || type == PreviewType.VIDEO
     val source = remember(shown.id) { viewerSourceLabel(shown) }
     var panel by remember(shown.previewSourceKey()) { mutableStateOf<ViewerPanel?>(null) }
 
@@ -58,11 +62,18 @@ internal fun ViewerChrome(
                 variant = AtomicIconButtonVariant.Back,
                 modifier = Modifier.testTag("preview_close"),
             )
-            Column(Modifier.weight(1f)) {
-                AtomicText(shown.name, AtomicTextRole.NameLarge, maxLines = 2)
-                AtomicText(source, AtomicTextRole.BodySecondary, maxLines = 1)
+            if (compact) {
+                AtomicText(shown.name, AtomicTextRole.Name, Modifier.weight(1f), maxLines = 1)
+                PreviewExternalAction(onOpen = actions.onOpenExternal, busy = openingExternal)
+                ViewerDetailsButton { panel = ViewerPanel.DETAILS }
+                MediaViewerOptions({ panel = ViewerPanel.ABOUT }, actions.onShare)
+            } else {
+                Column(Modifier.weight(1f)) {
+                    AtomicText(shown.name, AtomicTextRole.NameLarge, maxLines = 2)
+                    AtomicText(source, AtomicTextRole.BodySecondary, maxLines = 1)
+                }
             }
-            if (plugin != null) {
+            if (!compact && plugin != null) {
                 AtomicIconButton(
                     AtomicIcons.Info,
                     "About this plugin",
@@ -71,32 +82,29 @@ internal fun ViewerChrome(
                 )
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = AtomicSpacing.s10),
-            horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val facts =
-                listOfNotNull(
-                    position,
-                    shown.size.takeIf { it >= 0 }?.let(FileUtils::formatBytes),
-                    shown.modifiedAt.takeIf { it > 0 }?.let { FileUtils.formatDate(it) },
-                ).joinToString(" · ")
-            AtomicText(facts, AtomicTextRole.MonoMeta, Modifier.weight(1f), maxLines = 1)
-            PreviewExternalAction(onOpen = actions.onOpenExternal, busy = openingExternal)
-            AtomicIconButton(
-                AtomicIcons.Document,
-                "File details",
-                onClick = { panel = ViewerPanel.DETAILS },
-                modifier = Modifier.testTag("preview_details"),
-            )
-            actions.onShare?.let { share ->
-                AtomicIconButton(
-                    AtomicIcons.Share,
-                    "Share file",
-                    onClick = share,
-                    modifier = Modifier.testTag("preview_share"),
-                )
+        if (!compact) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = AtomicSpacing.s10),
+                horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val facts =
+                    listOfNotNull(
+                        position,
+                        shown.size.takeIf { it >= 0 }?.let(FileUtils::formatBytes),
+                        shown.modifiedAt.takeIf { it > 0 }?.let { FileUtils.formatDate(it) },
+                    ).joinToString(" · ")
+                AtomicText(facts, AtomicTextRole.MonoMeta, Modifier.weight(1f), maxLines = 1)
+                PreviewExternalAction(onOpen = actions.onOpenExternal, busy = openingExternal)
+                ViewerDetailsButton { panel = ViewerPanel.DETAILS }
+                actions.onShare?.let { share ->
+                    AtomicIconButton(
+                        AtomicIcons.Share,
+                        "Share file",
+                        onClick = share,
+                        modifier = Modifier.testTag("preview_share"),
+                    )
+                }
             }
         }
         AtomicDivider(strong = true, modifier = Modifier.padding(top = AtomicSpacing.s4))
@@ -120,6 +128,52 @@ internal fun ViewerChrome(
                 onDismiss = { panel = null },
             )
         null -> Unit
+    }
+}
+
+@Composable
+private fun ViewerDetailsButton(onClick: () -> Unit) {
+    AtomicIconButton(
+        AtomicIcons.Document,
+        "File details",
+        onClick = onClick,
+        modifier = Modifier.testTag("preview_details"),
+    )
+}
+
+@Composable
+private fun MediaViewerOptions(
+    onAbout: () -> Unit,
+    onShare: (() -> Unit)?,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AtomicIconButton(
+            AtomicIcons.More,
+            "More viewer actions",
+            onClick = { open = true },
+            modifier = Modifier.testTag("preview_more"),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { AtomicText("About this plugin", AtomicTextRole.Body) },
+                onClick = {
+                    open = false
+                    onAbout()
+                },
+                modifier = Modifier.testTag("preview_about"),
+            )
+            onShare?.let {
+                DropdownMenuItem(
+                    text = { AtomicText("Share file", AtomicTextRole.Body) },
+                    onClick = {
+                        open = false
+                        it()
+                    },
+                    modifier = Modifier.testTag("preview_share"),
+                )
+            }
+        }
     }
 }
 

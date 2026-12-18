@@ -4,11 +4,17 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
 import com.devbehindyou.atomicfilemanager.data.backend.FileSystemBackend
 import com.devbehindyou.atomicfilemanager.data.repository.VideoResumePreferences
@@ -34,7 +40,7 @@ import kotlin.math.abs
 /**
  * Real Media3 decoding through the Video preview: generated app-private PCM (not a video codec)
  * is played, sought, paused, recreated and replaced. Only this test's own files and resume entry
- * are touched.
+ * are touched. A separate journey decodes portrait and landscape AVC stage fixtures.
  */
 @RunWith(AndroidJUnit4::class)
 class VideoResumeDeviceTest {
@@ -95,6 +101,62 @@ class VideoResumeDeviceTest {
             runBlocking { revisions.forEach { assertEquals(null, store.read(it)) } }
             if (source.exists()) assertTrue(source.delete())
             assertTrue("Unexpected files must be retained", directory.delete())
+        }
+    }
+
+    @Test
+    fun nativeVideoFitsBothSourceOrientationsAndKeepsTheSamePlayerWhenExpanded() {
+        val app = compose.activity.application as AtomicApp
+        val directory = Files.createTempDirectory(app.cacheDir.toPath(), "video-stage-native-").toFile()
+        val fixtures = listOf("portrait" to 144f / 256f, "landscape" to 256f / 144f)
+        val shown = mutableStateOf<FileNode?>(null)
+        val store = VideoResumePreferences(app)
+        val revisions = mutableListOf<VideoRevision>()
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        try {
+            compose.setContent {
+                AtomicTheme(darkTheme = true, wallpaperAccent = false) {
+                    shown.value?.let { VideoPreviewContent(it, app.container, resumeMemory = store) }
+                }
+            }
+            for ((orientation, ratio) in fixtures) {
+                val source = File(directory, "$orientation.mp4")
+                assets.open("video/${source.name}").use { input ->
+                    source.outputStream().use { output -> input.copyTo(output) }
+                }
+                val media = node(app, FileNodeId.file(source.absolutePath))
+                revisions += VideoRevision.of(media)!!
+                onMain { shown.value = media }
+                val player =
+                    awaitPlayer {
+                        val size = it.videoSize
+                        size.height > 0 && abs(size.width.toFloat() / size.height - ratio) < 0.02f &&
+                            it.isPlaying && it.currentPosition >= 250
+                    }
+                compose.onNodeWithContentDescription("Pause").performClick()
+                val stage = compose.onNodeWithTag("video_stage").getUnclippedBoundsInRoot()
+                val transport = compose.onNodeWithTag("video_transport").getUnclippedBoundsInRoot()
+                assertEquals(ratio, (stage.right - stage.left).value / (stage.bottom - stage.top).value, 0.025f)
+                assertTrue((transport.top - stage.bottom).value in 0f..12f)
+                val viewport = compose.onNodeWithTag("video_player_viewport").getUnclippedBoundsInRoot()
+                assertTrue("Playback controls extend below the viewport", transport.bottom <= viewport.bottom)
+                compose.onNodeWithTag("video_expand").assertIsDisplayed().performClick()
+                compose.onNodeWithTag("video_transport").assertDoesNotExist()
+                compose.onNodeWithTag("video_collapse").assertIsDisplayed().performClick()
+                assertTrue(onMain { playerView(compose.activity.window.decorView)?.player === player })
+                assertFalse(onMain { player.playWhenReady })
+                onMain { shown.value = null }
+                compose.waitForIdle()
+            }
+        } finally {
+            onMain { shown.value = null }
+            compose.waitForIdle()
+            revisions.forEach(store::forget)
+            for ((orientation, _) in fixtures) {
+                val source = File(directory, "$orientation.mp4")
+                if (source.exists()) assertTrue(source.delete())
+            }
+            assertTrue(directory.delete())
         }
     }
 

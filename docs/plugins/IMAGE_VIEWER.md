@@ -75,3 +75,16 @@ IMG-B05 to IMG-B06 (Claude Code C002, host-verified only). If File info closed w
 The image viewer gains a bounded 4:3 stage, current gallery position, and a lazy filmstrip of real folder images. Zoom buttons use the same bounded transform as gestures. Existing fit modes, decoder limits, GIF Stop/Replay and source selection are preserved. The zoom-button regression is prepared. Current-head host and native checks and the visual matrix remain open. The plugin version stays v0.2.
 
 The pager now uses the zoom state reported by the active page for swipe eligibility. The native GIF fixture exercises retained zoom when a page becomes active again alongside playback, Stop and Replay.
+
+### Adaptive viewer sizing
+
+The single-image and gallery stages use the available preview height. The filmstrip and still-image fit controls have their own space. Fit screen can display the whole image without a toolbar covering its lower edge. Existing GIF and decoder limits still apply.
+
+### Phone pinch correction
+
+On the API 34 phone, the off-center pinch regression drifted after zoom began with side letterboxing. Pinches now keep their original transform and focal point across pointer movement so intermediate pan limits do not discard the intended translation. A changed finger set starts a new gesture baseline. Physical retest is required.
+
+
+## IMG-B07: Canvas height and filmstrip placement
+
+The gallery fills the available viewport, with a one-row media header and a filmstrip anchored just above the bottom. When paging, the strip keeps the selected and next thumbnails visible where space allows. Existing fit, pinch, swipe and GIF behavior stays in the same viewer. [Candidate and validation](https://github.com/DevBehindYou/Atomic-File-Manager/pull/201)
