@@ -3,11 +3,15 @@ package com.devbehindyou.atomicfilemanager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
 import com.devbehindyou.atomicfilemanager.data.backend.FileSystemBackend
@@ -48,7 +52,11 @@ class MarkdownOwnershipDeviceTest {
             val shown = mutableStateOf(true)
             var mounted = false
             try {
-                val original = "# Native original".toByteArray()
+                val original =
+                    buildString {
+                        appendLine("# Native original")
+                        repeat(100) { appendLine("Paragraph ${it + 1}") }
+                    }.toByteArray()
                 source.writeBytes(original)
                 sentinel.writeBytes(sentinelBytes)
                 val backend = FileSystemBackend(context)
@@ -83,8 +91,23 @@ class MarkdownOwnershipDeviceTest {
                 awaitText("Native original")
                 assertEquals(2, reads.get())
                 assertArrayEquals(original, source.readBytes())
-                compose.onNodeWithContentDescription("Raw").performClick()
+                val reading = compose.onNodeWithContentDescription(context.getString(R.string.markdown_reading_mode))
+                val raw = compose.onNodeWithContentDescription(context.getString(R.string.markdown_raw_mode))
+                reading.assertIsSelected()
+                raw.performClick().assertIsSelected()
                 awaitText("# Native original")
+                val wrap = compose.onNodeWithContentDescription("Wrap")
+                wrap.performClick().assertIsOn()
+                reading.performClick().assertIsSelected()
+                awaitText("Native original")
+                compose.onNodeWithTag("markdown_rendered_scroll").performScrollToIndex(35)
+                compose.onNodeWithText("Paragraph 35").assertIsDisplayed()
+                raw.performClick().assertIsSelected()
+                wrap.assertIsOn()
+                reading.performClick().assertIsSelected()
+                compose.onNodeWithText("Paragraph 35").assertIsDisplayed()
+                assertEquals("Switching presentation does not read the source again", 2, reads.get())
+                raw.performClick().assertIsSelected()
 
                 val revised = "# Native revised".toByteArray()
                 source.writeBytes(revised)

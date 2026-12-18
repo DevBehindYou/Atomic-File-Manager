@@ -5,8 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,9 +27,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -98,55 +99,20 @@ private fun MarkdownDocumentContent(
     content: TextContent,
     modifier: Modifier,
 ) {
-    var isRenderedMode by remember { mutableStateOf(true) }
-    Column(modifier = modifier.fillMaxSize()) {
-        MarkdownHeaderBar(
-            lineCount = content.totalLinesCount,
-            isRendered = isRenderedMode,
-            onToggleMode = { isRenderedMode = it },
-        )
-        if (content.isTruncated) {
-            Text(
-                text = stringResource(R.string.markdown_preview_truncated),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-        if (isRenderedMode) {
-            RenderedMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
-        } else {
-            RawMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MarkdownHeaderBar(
-    lineCount: Int,
-    isRendered: Boolean,
-    onToggleMode: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = modifier.fillMaxWidth(),
+    var isRenderedMode by rememberSaveable { mutableStateOf(true) }
+    val modeState = rememberSaveableStateHolder()
+    MarkdownReadingLayout(
+        reading = isRenderedMode,
+        onModeChange = { isRenderedMode = it },
+        previewLines = content.totalLinesCount,
+        truncated = content.isTruncated,
+        modifier = modifier,
     ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "$lineCount lines",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AtomicChip(label = "Rendered", selected = isRendered, onSelectedChange = { onToggleMode(true) })
-                AtomicChip(label = "Raw", selected = !isRendered, onSelectedChange = { onToggleMode(false) })
+        modeState.SaveableStateProvider(isRenderedMode) {
+            if (isRenderedMode) {
+                RenderedMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
+            } else {
+                RawMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
             }
         }
     }
@@ -163,7 +129,8 @@ private fun RenderedMarkdownView(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .testTag("markdown_rendered_scroll"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(blocks) { block ->
@@ -271,7 +238,7 @@ private fun RawMarkdownView(
     lines: List<String>,
     modifier: Modifier = Modifier,
 ) {
-    var wrapLines by remember { mutableStateOf(false) }
+    var wrapLines by rememberSaveable { mutableStateOf(false) }
     val verticalScroll = rememberScrollState()
     val horizontalScroll = rememberScrollState()
 
@@ -296,25 +263,27 @@ private fun RawMarkdownView(
         }
 
         Row(modifier = contentModifier.padding(8.dp)) {
-            Column(
-                modifier =
-                    Modifier
-                        .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(4.dp),
+            if (!wrapLines) {
+                Column(
+                    modifier =
+                        Modifier
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                RoundedCornerShape(4.dp),
+                            )
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    lines.indices.forEach { idx ->
+                        Text(
+                            text = "${idx + 1}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         )
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                lines.indices.forEach { idx ->
-                    Text(
-                        text = "${idx + 1}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    )
+                    }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
             }
-            Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.padding(vertical = 2.dp)) {
                 lines.forEach { line ->
                     Text(

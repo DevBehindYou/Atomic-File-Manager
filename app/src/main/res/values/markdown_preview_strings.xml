@@ -3,4 +3,10 @@
     <string name="markdown_preview_loading">Loading preview…</string>
     <string name="markdown_preview_failed">Failed to load Markdown document</string>
     <string name="markdown_preview_truncated">Preview limited to the first 5,000 lines or 1 MiB. The full document may contain more content.</string>
+    <string name="markdown_reading_mode">Reading</string>
+    <string name="markdown_raw_mode">Raw</string>
+    <plurals name="markdown_preview_lines">
+        <item quantity="one">%d preview line</item>
+        <item quantity="other">%d preview lines</item>
+    </plurals>
 </resources>
