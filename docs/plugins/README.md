@@ -52,3 +52,8 @@ Shared remote preparation progress/Cancel now passes its scoped91-case host and 
 ## Modernization execution checkpoint — 26 October 2026
 
 The user's latest instruction prioritizes all eight plugins alongside finishing file-opening fixes. The [source audit](modernization/PLUGIN_AUDIT.md), [official competitor research](modernization/MIXPLORER_COMPETITIVE_RESEARCH.md), [architecture](modernization/PLUGIN_ARCHITECTURE.md), [dependency evaluation](modernization/PLUGIN_DEPENDENCIES.md), [capability matrix](modernization/PLUGIN_FEATURE_MATRIX.md), [test ledger](modernization/PLUGIN_TEST_REPORT.md), [performance ledger](modernization/PLUGIN_PERFORMANCE_REPORT.md) and [handover](modernization/PLUGIN_HANDOVER.md) establish the separate execution context. The parent-reviewed [progress ledger](modernization/PLUGIN_PROGRESS.md) fixes N=42; current host/accepted credit remains 0/42 and fully modernized plugins 0/8. Existing inventory and version v0.2 earn no modernization credit. Historical deferred labels above remain baseline records; independent source audit/research and isolated implementation now proceed. Owner-deferred device benchmarking remains deferred with permissions unchanged.
+
+
+## Plugin upgrade versions
+
+An upgrade increments the affected bundled plugin's minor component by one, such as v0.2 to v0.3. Apply the change to the plugin inventory and its About page in the same PR and record it in the plugin changelog. Several fixes shipping together for one plugin get one version bump.

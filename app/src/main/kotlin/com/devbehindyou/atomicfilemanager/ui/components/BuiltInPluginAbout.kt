@@ -52,7 +52,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_audio_features,
         R.string.plugin_media_limits,
         AtomicIcons.Audio,
-        "0.2",
+        "0.3",
         "WAV · MP3",
     ),
     PDF(

@@ -53,3 +53,22 @@ AUD-T02 now has an Android fixture for an owned PCM WAV through the built-in pre
 ## Native audio layout candidate
 
 The v0.2 audio preview uses a centered artwork stage, track information and a larger Play/Pause control. The seek slider announces playback position and shows elapsed time and total time when available. The WAV instrumentation suite now finds the slider by its accessible name and reads its actual playback progress. The layout uses existing Media3 playback, skip, speed, metadata and focus behavior. Current Android and visual results are pending.
+
+## AUD-B02 — Pause during audio interruption, 18 December 2026
+
+- **Task and bug.** The Audio Player used Media3’s effective playing state for both the playback clock and the Play/Pause command. A competing app with temporary audio focus paused the clock but left the existing Play request armed. The baseline WAV journey on API 28 and 34 reproduced the missing Pause action after confirming the clock stopped. [Baseline native run](https://github.com/DevBehindYou/Atomic-File-Manager/actions/runs/50147370072)
+- **Behavior.** The transport icon, accessible label and action now follow Media3’s pending Play request. The clock follows actual playback. A user can pause during buffering or transient focus loss and playback stays paused after focus returns.
+- **Validation.** The native WAV journey requests transient focus, waits for the clock to stop, pauses through the app, releases focus, checks that the clock stays stopped, then continues to the existing rewind/end and source-integrity checks. See [PR #205](https://github.com/DevBehindYou/Atomic-File-Manager/pull/205) for exact-head results.
+- **Changelog.** v0.2 development includes the revised audio transport intent. Format breadth and background playback acceptance remain open.
+
+
+## v0.3 — Audio screen audit
+
+| Screen | Audit and change |
+| --- | --- |
+| Preparing and Retry | The player keeps its existing preparation, Retry and revision ownership checks. |
+| Artwork and track | Untagged audio uses a compact music placeholder with the filename as fallback. Artist and album appear when available. Real artwork keeps its cover treatment. |
+| Playback controls | Speed and track details share a wrapping row. The same upgrade retains Pause during a temporary audio interruption and honors the explicit pause after focus returns. |
+| Track details | Known metadata stays available through a disclosure without taking space from the main transport. |
+
+Changelog: v0.3 includes the compact Audio Player and corrected Pause behavior. [PR #205](https://github.com/DevBehindYou/Atomic-File-Manager/pull/205)
