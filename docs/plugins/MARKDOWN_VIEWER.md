@@ -49,3 +49,15 @@ Retry, source revision and Raw disclosure passed host, emulator and physical pho
 ## Native Reading presentation
 
 The viewer frames the existing renderer in a width-limited reading card and exposes accessible Reading and Raw tabs. The selected mode survives activity recreation within the owned preview, and changing mode does not reopen the source. The truncated-preview notice is visible in both modes. The line label describes previewed lines. The parser and asset policy are unchanged. Native validation and full visual acceptance remain open.
+
+
+## v0.3 — Markdown screen audit
+
+| Screen | Audit and change |
+| --- | --- |
+| Open, Retry and revision | The native reader retains explicit Retry and clears the previous document when the source revision changes. |
+| Reading | The rendered view remembers its own scroll position when switching to Raw and back. |
+| Raw | The source view keeps its scroll and Wrap setting between modes. The line-number gutter hides while Wrap is on so numbers cannot drift away from their source lines. |
+| Bounded-preview notice | Both modes retain the disclosure when the reader returns only part of the source. Rendering and format bounds keep their existing enforcement. |
+
+Changelog: v0.3 includes the Reading/Raw presentation and position retention. [PR #188](https://github.com/DevBehindYou/Atomic-File-Manager/pull/188)

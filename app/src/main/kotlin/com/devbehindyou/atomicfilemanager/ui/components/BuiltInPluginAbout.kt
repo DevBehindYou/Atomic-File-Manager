@@ -84,7 +84,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_markdown_features,
         R.string.plugin_markdown_limits,
         AtomicIcons.Text,
-        "0.2",
+        "0.3",
         "MD",
     ),
     ARCHIVE(

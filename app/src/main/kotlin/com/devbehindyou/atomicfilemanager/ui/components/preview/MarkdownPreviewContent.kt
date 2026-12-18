@@ -28,9 +28,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -98,6 +100,7 @@ private fun MarkdownDocumentContent(
     modifier: Modifier,
 ) {
     var isRenderedMode by rememberSaveable { mutableStateOf(true) }
+    val modeState = rememberSaveableStateHolder()
     MarkdownReadingLayout(
         reading = isRenderedMode,
         onModeChange = { isRenderedMode = it },
@@ -105,10 +108,12 @@ private fun MarkdownDocumentContent(
         truncated = content.isTruncated,
         modifier = modifier,
     ) {
-        if (isRenderedMode) {
-            RenderedMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
-        } else {
-            RawMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
+        modeState.SaveableStateProvider(isRenderedMode) {
+            if (isRenderedMode) {
+                RenderedMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
+            } else {
+                RawMarkdownView(lines = content.lines, modifier = Modifier.fillMaxSize())
+            }
         }
     }
 }
@@ -124,7 +129,8 @@ private fun RenderedMarkdownView(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .testTag("markdown_rendered_scroll"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(blocks) { block ->
@@ -232,7 +238,7 @@ private fun RawMarkdownView(
     lines: List<String>,
     modifier: Modifier = Modifier,
 ) {
-    var wrapLines by remember { mutableStateOf(false) }
+    var wrapLines by rememberSaveable { mutableStateOf(false) }
     val verticalScroll = rememberScrollState()
     val horizontalScroll = rememberScrollState()
 
@@ -257,25 +263,27 @@ private fun RawMarkdownView(
         }
 
         Row(modifier = contentModifier.padding(8.dp)) {
-            Column(
-                modifier =
-                    Modifier
-                        .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(4.dp),
+            if (!wrapLines) {
+                Column(
+                    modifier =
+                        Modifier
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                RoundedCornerShape(4.dp),
+                            )
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    lines.indices.forEach { idx ->
+                        Text(
+                            text = "${idx + 1}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         )
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                lines.indices.forEach { idx ->
-                    Text(
-                        text = "${idx + 1}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    )
+                    }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
             }
-            Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.padding(vertical = 2.dp)) {
                 lines.forEach { line ->
                     Text(
