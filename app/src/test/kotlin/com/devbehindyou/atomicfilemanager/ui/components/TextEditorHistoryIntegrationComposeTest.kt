@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
 import com.devbehindyou.atomicfilemanager.core.designsystem.AtomicTheme
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
 import com.devbehindyou.atomicfilemanager.domain.usecase.EditableText
@@ -74,6 +75,26 @@ class TextEditorHistoryIntegrationComposeTest {
         compose.onNodeWithTag("text_editor_field").assertTextEquals("original")
         compose.onNodeWithTag("text_editor_field").performTextReplacement("new branch")
         compose.onNodeWithContentDescription("Redo").assertIsNotEnabled()
+    }
+
+    @Test
+    fun findMovesBackwardAndForwardWithoutChangingTheDocument() {
+        show()
+        val text = "needle then NEEDLE"
+        compose.onNodeWithTag("text_editor_field").performTextReplacement(text)
+        compose.runOnIdle { editor.edit(editor.state.value.value.copy(selection = TextRange(text.length))) }
+        compose.onNodeWithContentDescription("Find").performClick()
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("find_query")))
+            .performTextReplacement("needle")
+        compose.onNodeWithContentDescription("Next").performClick()
+        compose.runOnIdle { assertEquals(TextRange(0, 6), editor.state.value.value.selection) }
+        compose.onNodeWithContentDescription("Previous").performClick()
+        compose.runOnIdle { assertEquals(TextRange(12, 18), editor.state.value.value.selection) }
+        compose.onNodeWithContentDescription("Next").performClick()
+        compose.runOnIdle {
+            assertEquals(TextRange(0, 6), editor.state.value.value.selection)
+            assertEquals(text, editor.state.value.value.text)
+        }
     }
 
     @Test

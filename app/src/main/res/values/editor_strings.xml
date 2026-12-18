@@ -16,6 +16,7 @@
     <string name="editor_discard">Discard changes</string>
     <string name="editor_keep_editing">Keep editing</string>
     <string name="editor_replace_with">Replace with</string>
+    <string name="editor_previous">Previous</string>
     <string name="editor_next">Next</string>
     <string name="editor_replace_all">Replace all</string>
 </resources>

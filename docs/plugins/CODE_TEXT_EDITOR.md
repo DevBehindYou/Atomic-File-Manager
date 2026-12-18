@@ -51,3 +51,15 @@ Official Android [keyboard handling documentation](https://developer.android.com
 - **29 October accepted increment:** PR90 merged as b995e23 after43 focused host cases, static/both APKs/debug Lint, current-head full CI and scoped API34 emulator/phone history/save byte-integrity checks. Initial keyboard-shadow and dependency-fetch failures are retained. See the candidate validation record for exact source, hashes, scope and limitations. EDT2/EDT6 remain incomplete; v0.2/N42 credit is unchanged.
 
 - **8 December 2026, native revamp:** Added a centered document card, a visible Document text label and controls that wrap on narrow screens. The existing native Unicode history and save test checks that the document label appears. Draft recovery and publication conflict protection still require review of #121 and #126. No editor storage or save changes are included.
+
+
+## v0.3 — Editor screen audit
+
+| Screen | Audit and change |
+| --- | --- |
+| Open and read error | The editor retains its existing bounded read, Retry and read-only preview fallback above the edit limit. |
+| Document and toolbar | The responsive document card, line numbers, Wrap, Undo and Redo remain in the editor. |
+| Find and Replace | Added Previous with wraparound. Match navigation and Replace all use a wrapping action row so narrow screens have room for each action. Added a test for both directions and document integrity. |
+| Save and close | The staged save, unconfirmed-save feedback and discard confirmation use the existing ownership rules. Crash-recovered drafts and revision-conflict safeguards remain tracked in #121 and #126. |
+
+Changelog: v0.3 includes the document layout and improved Find navigation. [PR #190](https://github.com/DevBehindYou/Atomic-File-Manager/pull/190)

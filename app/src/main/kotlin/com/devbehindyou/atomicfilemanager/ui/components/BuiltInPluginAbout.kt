@@ -76,7 +76,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_code_features,
         R.string.plugin_code_limits,
         AtomicIcons.Code,
-        "0.2",
+        "0.3",
         "TXT · JSON",
     ),
     MARKDOWN(

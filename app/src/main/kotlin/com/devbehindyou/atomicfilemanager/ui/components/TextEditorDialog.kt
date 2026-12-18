@@ -359,6 +359,7 @@ private fun EditorBody(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FindBar(
     value: TextFieldValue,
@@ -390,14 +391,19 @@ private fun FindBar(
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        AtomicText(EditorText.matches(selected, matches.size, query), AtomicTextRole.MonoLabel)
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
+            verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s4),
         ) {
-            AtomicText(
-                EditorText.matches(selected, matches.size, query),
-                AtomicTextRole.MonoLabel,
-                modifier = Modifier.weight(1f),
+            AtomicButton(
+                stringResource(R.string.editor_previous),
+                onClick = {
+                    val previous = matches.lastOrNull { it.last < value.selection.min } ?: matches.last()
+                    onChange(value.copy(selection = TextRange(previous.first, previous.last + 1)))
+                },
+                enabled = enabled && matches.isNotEmpty(),
+                variant = AtomicButtonVariant.Text,
             )
             AtomicButton(
                 stringResource(R.string.editor_next),
