@@ -209,7 +209,10 @@ class ImageViewModesComposeTest {
                         }
                     useViewerStage ->
                         Box(Modifier.size(320.dp, 520.dp)) { ImageViewerStage(shown.value, container) }
-                    else -> Box(Modifier.size(200.dp).testTag("mode_viewport")) { ZoomableImage(shown.value, container) }
+                    else ->
+                        Box(Modifier.size(200.dp).testTag("mode_viewport")) {
+                            ZoomableImage(shown.value, container)
+                        }
                 }
             }
         }
