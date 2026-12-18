@@ -359,7 +359,6 @@ private fun EditorBody(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FindBar(
     value: TextFieldValue,

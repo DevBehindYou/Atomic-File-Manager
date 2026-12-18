@@ -62,4 +62,4 @@ Official Android [keyboard handling documentation](https://developer.android.com
 | Find and Replace | Added Previous with wraparound. Match navigation and Replace all use a wrapping action row so narrow screens have room for each action. Added a test for both directions and document integrity. |
 | Save and close | The staged save, unconfirmed-save feedback and discard confirmation use the existing ownership rules. Crash-recovered drafts and revision-conflict safeguards remain tracked in #121 and #126. |
 
-Changelog: v0.3 includes the document layout and improved Find navigation. [PR #190](https://github.com/DevBehindYou/Atomic-File-Manager/pull/190)
+The v0.3 update includes the document layout and improved Find navigation. [PR #190](https://github.com/DevBehindYou/Atomic-File-Manager/pull/190)
