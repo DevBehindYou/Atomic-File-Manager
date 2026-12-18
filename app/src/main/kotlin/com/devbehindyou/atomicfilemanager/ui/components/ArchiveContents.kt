@@ -28,9 +28,11 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.Atomic
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicDivider
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicIconTile
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicLoading
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
+import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextField
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
@@ -88,7 +90,15 @@ internal fun ArchiveContents(
 ) {
     var folder by rememberSaveable { mutableStateOf("") }
     var details by remember(folder, entries) { mutableStateOf<ArchiveEntryInfo?>(null) }
-    BackHandler(enabled = folder.isNotEmpty() && details == null) { folder = folder.substringBeforeLast('/', "") }
+    var searchOpen by rememberSaveable(folder) { mutableStateOf(false) }
+    var query by rememberSaveable(folder) { mutableStateOf("") }
+    val closeSearch = {
+        searchOpen = false
+        query = ""
+    }
+    BackHandler(enabled = (searchOpen || folder.isNotEmpty()) && details == null) {
+        if (searchOpen) closeSearch() else folder = folder.substringBeforeLast('/', "")
+    }
     Column(
         modifier.fillMaxSize().padding(horizontal = AtomicSpacing.s16).testTag("archive_contents"),
         verticalArrangement = Arrangement.spacedBy(AtomicSpacing.s8),
@@ -99,13 +109,26 @@ internal fun ArchiveContents(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AtomicIconTile(AtomicIcons.Archive)
-            Column {
+            Column(Modifier.weight(1f)) {
                 AtomicText(stringResource(R.string.archive_contents_title), AtomicTextRole.Name)
                 AtomicText(
                     pluralStringResource(R.plurals.archive_entry_count, entries.size, entries.size),
                     AtomicTextRole.MonoMeta,
                 )
             }
+            AtomicIconButton(
+                if (searchOpen) AtomicIcons.Close else AtomicIcons.Search,
+                stringResource(if (searchOpen) R.string.archive_close_search else R.string.archive_search_entries),
+                onClick = { if (searchOpen) closeSearch() else searchOpen = true },
+            )
+        }
+        if (searchOpen) {
+            AtomicTextField(
+                query,
+                onValueChange = { query = it.take(200) },
+                label = stringResource(R.string.archive_search_entries),
+                modifier = Modifier.fillMaxWidth().testTag("archive_search_query"),
+            )
         }
         if (folder.isNotEmpty()) {
             AtomicButton(
@@ -116,11 +139,20 @@ internal fun ArchiveContents(
             )
             AtomicText(folder, AtomicTextRole.MonoMeta, Modifier.testTag("archive_current_folder"))
         }
-        key(entries, folder) {
+        val filter = query.trim()
+        key(entries, folder, filter) {
             val rows by produceState<List<ArchiveBrowserRow>?>(null) {
-                value = withContext(Dispatchers.Default) { archiveFolderRows(entries, folder) }
+                value =
+                    withContext(Dispatchers.Default) {
+                        val children = archiveFolderRows(entries, folder)
+                        if (filter.isEmpty()) children else children.filter { row ->
+                            row.name.contains(filter, ignoreCase = true)
+                        }
+                    }
             }
-            ArchiveRows(rows) { row ->
+            val emptyMessage =
+                if (filter.isEmpty()) R.string.archive_empty_entries else R.string.archive_no_search_results
+            ArchiveRows(rows, emptyMessage) { row ->
                 if (row.file == null) folder = row.path else details = row.file
             }
         }
@@ -131,11 +163,12 @@ internal fun ArchiveContents(
 @Composable
 private fun ArchiveRows(
     rows: List<ArchiveBrowserRow>?,
+    emptyMessage: Int,
     onSelect: (ArchiveBrowserRow) -> Unit,
 ) {
     when {
         rows == null -> AtomicLoading(stringResource(R.string.archive_loading_entries))
-        rows.isEmpty() -> AtomicText(stringResource(R.string.archive_empty_entries), AtomicTextRole.BodySecondary)
+        rows.isEmpty() -> AtomicText(stringResource(emptyMessage), AtomicTextRole.BodySecondary)
         else ->
             LazyColumn(Modifier.fillMaxSize()) {
                 items(rows, key = { it.key }) { row ->

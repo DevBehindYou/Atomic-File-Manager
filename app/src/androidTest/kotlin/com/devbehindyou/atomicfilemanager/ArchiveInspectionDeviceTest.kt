@@ -99,6 +99,13 @@ class ArchiveInspectionDeviceTest {
                 AtomicTheme(darkTheme = true, wallpaperAccent = false) { ArchiveContents(entries) }
             }
             awaitEntry("first")
+            compose.onNodeWithContentDescription("Search this archive folder").performClick()
+            val query = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("archive_search_query")))
+            query.performTextInput("no-match")
+            awaitEntry("No matching entries in this folder.")
+            compose.onNodeWithText("first").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Close archive search").performClick()
+            awaitEntry("first")
             compose.onNodeWithText("first").performClick()
             awaitEntry("readme.txt")
             compose.onNodeWithText("top.txt").assertDoesNotExist()
