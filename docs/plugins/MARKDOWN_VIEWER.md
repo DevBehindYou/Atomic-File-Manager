@@ -60,4 +60,4 @@ The viewer frames the existing renderer in a width-limited reading card and expo
 | Raw | The source view keeps its scroll and Wrap setting between modes. The line-number gutter hides while Wrap is on so numbers cannot drift away from their source lines. |
 | Bounded-preview notice | Both modes retain the disclosure when the reader returns only part of the source. Rendering and format bounds keep their existing enforcement. |
 
-Changelog: v0.3 includes the Reading/Raw presentation and position retention. [PR #188](https://github.com/DevBehindYou/Atomic-File-Manager/pull/188)
+The v0.3 update includes the Reading/Raw presentation and position retention. [PR #188](https://github.com/DevBehindYou/Atomic-File-Manager/pull/188)

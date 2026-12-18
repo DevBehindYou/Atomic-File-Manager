@@ -3,6 +3,7 @@ package com.devbehindyou.atomicfilemanager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -96,13 +97,13 @@ class MarkdownOwnershipDeviceTest {
                 raw.performClick().assertIsSelected()
                 awaitText("# Native original")
                 val wrap = compose.onNodeWithContentDescription("Wrap")
-                wrap.performClick().assertIsSelected()
+                wrap.performClick().assertIsOn()
                 reading.performClick().assertIsSelected()
                 awaitText("Native original")
                 compose.onNodeWithTag("markdown_rendered_scroll").performScrollToIndex(35)
                 compose.onNodeWithText("Paragraph 35").assertIsDisplayed()
                 raw.performClick().assertIsSelected()
-                wrap.assertIsSelected()
+                wrap.assertIsOn()
                 reading.performClick().assertIsSelected()
                 compose.onNodeWithText("Paragraph 35").assertIsDisplayed()
                 assertEquals("Switching presentation does not read the source again", 2, reads.get())
