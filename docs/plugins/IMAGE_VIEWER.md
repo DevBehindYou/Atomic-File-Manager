@@ -1,4 +1,23 @@
-# Image viewer — v0.2
+# Image viewer — v0.3 candidate
+
+## Release A — inspection, memory and accessibility
+
+Built on [the media layout change](https://github.com/DevBehindYou/Atomic-File-Manager/pull/201).
+This candidate advances the image descriptor from v0.2 to v0.3.
+
+| Task | Implementation | Remaining checks |
+| --- | --- | --- |
+| IMG-A1 | A decoded preview stays underneath 512 px regions. The active page owns a cancellable worker and a cache of up to one eighth of the heap, capped at 40 MiB. Source pixels is available for sampled upright JPEG, PNG and WebP local files up to 64 MiB with matching size and modification time when the platform opens a region decoder. | Rotated regions, remote seekable adapters, 100 MP grids and measured latency remain open. |
+| IMG-A2 | Choose the preview edge by heap size, retry at half the edge on memory pressure and reject inputs over 160 MP. | Low-memory physical runs, extreme aspect ratios and sustained paging remain open. |
+| IMG-A3 | File details adds megapixels and the configured preview edge. Coordinates require explicit disclosure before the separate maps action. | Colour profiles, XMP and provider metadata remain open. |
+| IMG-A8 | Add the EXIF image description when available, settled page announcements, localized zoom labels and button-based panning. | TalkBack traversal and switch access require physical checks. |
+
+The candidate adds host checks for tile boundaries, sampling, heap budgets and hidden coordinates.
+The device regression opens a disposable 4096 × 512 PNG and checks that a single green source column occupies
+one physical pixel. CI and device results belong to the candidate PR. Wider image acceptance remains open,
+including details after a gallery jump, HDR, keyboard controls and the adaptive two-pane layout.
+
+### Earlier v0.2 checkpoints
 
 Starting Atomic plugin version: **v0.2**, recorded 24 October 2026. See [record/version rules](README.md). This is not an image decoder version or a release acceptance claim.
 

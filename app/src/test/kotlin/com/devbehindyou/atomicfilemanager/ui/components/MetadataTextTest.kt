@@ -27,7 +27,9 @@ class MetadataTextTest {
 
     @Test
     fun `facts list camera, exposure and location`() {
-        val facts = MetadataText.facts(photo).associate { it.label to it.value }
+        assertFalse(MetadataText.facts(photo).any { it.label == "Location" })
+        val facts = MetadataText.facts(photo, revealLocation = true).associate { it.label to it.value }
+        assertEquals("12.00 MP", facts["Resolution"])
         assertEquals("Google Pixel 8", facts["Camera"])
         assertEquals("2024-05-01 13:45", facts["Taken"])
         assertEquals("1/125 s · f/1.7 · ISO 100 · 6.9 mm", facts["Exposure"])

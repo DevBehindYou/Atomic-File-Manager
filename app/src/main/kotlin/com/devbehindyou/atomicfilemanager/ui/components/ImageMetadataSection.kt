@@ -3,6 +3,7 @@ package com.devbehindyou.atomicfilemanager.ui.components
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
+import com.devbehindyou.atomicfilemanager.R
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButton
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicButtonVariant
 import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicText
@@ -27,6 +30,7 @@ import com.devbehindyou.atomicfilemanager.data.preview.ExifMetadataReader
 import com.devbehindyou.atomicfilemanager.data.preview.ExifTags
 import com.devbehindyou.atomicfilemanager.data.preview.ImageMetadata
 import com.devbehindyou.atomicfilemanager.data.preview.MetadataStrip
+import com.devbehindyou.atomicfilemanager.data.preview.previewEdge
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
 import kotlinx.coroutines.launch
 import java.io.File
@@ -71,12 +75,36 @@ private fun ImageMetadataRevision(
 
     val shown = meta ?: return
     if (!shown.isEmpty) {
+        var revealed by remember { mutableStateOf(false) }
         AtomicText("Photo details", AtomicTextRole.MonoLabel)
-        AtomicFactSheet(MetadataText.facts(shown))
+        AtomicFactSheet(MetadataText.facts(shown, revealed))
         if (shown.hasLocation) {
             AtomicText(MetadataText.LOCATION_NOTE, AtomicTextRole.BodySecondary)
+            AtomicButton(
+                stringResource(if (revealed) R.string.image_hide_location else R.string.image_reveal_location),
+                onClick = { revealed = !revealed },
+                variant = AtomicButtonVariant.Ghost,
+            )
+            if (revealed) {
+                val unavailable = stringResource(R.string.image_no_maps)
+                AtomicButton(
+                    stringResource(R.string.image_open_maps),
+                    onClick = {
+                        val uri = Uri.parse("geo:${shown.latitude},${shown.longitude}")
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        } catch (_: ActivityNotFoundException) {
+                            status = unavailable
+                        } catch (_: SecurityException) {
+                            status = unavailable
+                        }
+                    },
+                    variant = AtomicButtonVariant.Text,
+                )
+            }
         }
     }
+    status?.let { AtomicText(it, AtomicTextRole.BodySecondary) }
     if (!ExifTags.canStrip(node.mimeType)) return
 
     fun share(strip: MetadataStrip) {
@@ -108,7 +136,6 @@ private fun ImageMetadataRevision(
         leadingIcon = AtomicIcons.Share,
         modifier = Modifier.fillMaxWidth().testTag("share_without_metadata"),
     )
-    status?.let { AtomicText(it, AtomicTextRole.BodySecondary) }
 }
 
 /** Starts the share sheet; returns a message when nothing can receive it. */
@@ -136,7 +163,10 @@ internal object MetadataText {
         "This file contains location data. Anyone you send the original to can see where it was taken."
     const val FAILED = "Couldn't make a clean copy of this image."
 
-    fun facts(meta: ImageMetadata): List<AtomicFact> =
+    fun facts(
+        meta: ImageMetadata,
+        revealLocation: Boolean = false,
+    ): List<AtomicFact> =
         listOfNotNull(
             camera(meta)?.let { AtomicFact("Camera", it) },
             meta.lens?.let { AtomicFact("Lens", it) },
@@ -147,7 +177,14 @@ internal object MetadataText {
             } else {
                 null
             },
-            if (meta.hasLocation) {
+            if (meta.width != null && meta.height != null) {
+                val megapixels = meta.width.toDouble() * meta.height / 1_000_000
+                AtomicFact("Resolution", String.format(Locale.US, "%.2f MP", megapixels), monoValue = true)
+            } else {
+                null
+            },
+            if (!meta.isEmpty) AtomicFact("Preview limit", "${previewEdge()} px", monoValue = true) else null,
+            if (revealLocation && meta.hasLocation) {
                 AtomicFact("Location", coordinates(meta.latitude!!, meta.longitude!!), monoValue = true)
             } else {
                 null

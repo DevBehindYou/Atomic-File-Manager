@@ -36,7 +36,7 @@ internal enum class BuiltInPlugin(
         R.string.plugin_image_features,
         R.string.plugin_image_limits,
         AtomicIcons.Image,
-        "0.2",
+        "0.3",
         "JPG · PNG · GIF",
     ),
     VIDEO(

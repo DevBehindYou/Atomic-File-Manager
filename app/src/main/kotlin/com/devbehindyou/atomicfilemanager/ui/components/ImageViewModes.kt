@@ -62,11 +62,12 @@ internal object ImageViewModes {
         state: ImageViewState,
         image: Size,
         viewport: Size,
+        maximumScale: Float = MAX_SCALE,
     ): ImageTransform {
         val fitted = ImageTransformGeometry.fittedSize(image, viewport)
         if (fitted.width <= 0f || fitted.height <= 0f) return ImageTransform()
         if (state.mode != ImageViewMode.CUSTOM) return ImageTransform(scale(state.mode, image, viewport) ?: 1f)
-        val zoom = state.scale.coerceIn(minimumScale(image, viewport), MAX_SCALE)
+        val zoom = state.scale.coerceIn(minimumScale(image, viewport), maximumScale)
         val offset = Offset(state.offsetFraction.x * fitted.width * zoom, state.offsetFraction.y * fitted.height * zoom)
         return ImageTransform(zoom, ImageTransformGeometry.clamp(offset, zoom, image, viewport))
     }

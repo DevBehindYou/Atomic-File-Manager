@@ -11,6 +11,19 @@
     <string name="gif_replay">Replay animation</string>
     <string name="image_view_fit">Fit screen</string>
     <string name="image_view_width">Fit width</string>
-    <string name="image_view_pixels">1:1 preview pixels</string>
+    <string name="image_view_pixels">Preview pixels</string>
+    <string name="image_view_source">Source pixels (1:1)</string>
+    <string name="image_zoom_in">Zoom in</string>
+    <string name="image_zoom_out">Zoom out</string>
+    <string name="image_page_label">Image %1$d of %2$d, %3$s</string>
+    <string name="image_pan_left">Pan left</string>
+    <string name="image_pan_right">Pan right</string>
+    <string name="image_pan_up">Pan up</string>
+    <string name="image_pan_down">Pan down</string>
+    <string name="image_reveal_location">Show coordinates</string>
+    <string name="image_hide_location">Hide coordinates</string>
+    <string name="image_open_maps">Open in maps</string>
+    <string name="image_no_maps">No maps app available.</string>
+    <string name="image_tiles_failed">Source pixels unavailable. Showing the preview.</string>
     <string name="image_view_zoom_limit">Some modes exceed the 6× preview zoom limit. Fit screen remains available.</string>
 </resources>

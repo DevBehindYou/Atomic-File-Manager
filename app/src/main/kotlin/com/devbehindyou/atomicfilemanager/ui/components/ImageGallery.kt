@@ -57,8 +57,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,7 @@ import com.devbehindyou.atomicfilemanager.core.designsystem.atoms.AtomicTextRole
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicShape
 import com.devbehindyou.atomicfilemanager.core.designsystem.foundation.AtomicSpacing
 import com.devbehindyou.atomicfilemanager.data.preview.ImagePreviewHelper
+import com.devbehindyou.atomicfilemanager.data.preview.ImageProbe
 import com.devbehindyou.atomicfilemanager.domain.model.FileError
 import com.devbehindyou.atomicfilemanager.domain.model.FileNode
 import com.devbehindyou.atomicfilemanager.domain.model.FileResult
@@ -126,6 +129,8 @@ internal fun ImageGallery(
                     isActive = page == pager.currentPage,
                 )
             }
+            val page = pager.settledPage.coerceIn(images.indices)
+            val announcement = stringResource(R.string.image_page_label, page + 1, images.size, images[page].name)
             AtomicText(
                 Gallery.position(pager.currentPage, images.size),
                 AtomicTextRole.MonoMeta,
@@ -134,6 +139,10 @@ internal fun ImageGallery(
                         .padding(AtomicSpacing.s8)
                         .background(Atomic.colors.surfaceInset, AtomicShape.lg)
                         .padding(horizontal = AtomicSpacing.s12, vertical = AtomicSpacing.s4)
+                        .semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            contentDescription = announcement
+                        }
                         .testTag("image_gallery_position"),
             )
         }
@@ -246,8 +255,12 @@ private fun ZoomableImageAttempt(
     isActive: Boolean,
     onRetry: () -> Unit,
 ) {
+    var probe by remember { mutableStateOf<ImageProbe?>(null) }
     val decoded by produceState<FileResult<Bitmap>?>(null) {
-        value = helper.decodeImage(node.id)
+        var metadata: ImageProbe? = null
+        val loaded = helper.decodeViewerImage(node.id) { metadata = it }
+        probe = metadata
+        value = loaded
     }
 
     val bitmap =
@@ -268,8 +281,14 @@ private fun ZoomableImageAttempt(
         Size(bitmap.width.toFloat(), bitmap.height.toFloat()),
         onZoomChange,
         isActive,
+        probe?.takeIf { it.supportsRegions(node) && it.width > bitmap.width },
     ) { modifier ->
-        Image(bitmap.asImageBitmap(), node.name, modifier = modifier, contentScale = ContentScale.Fit)
+        Image(
+            bitmap.asImageBitmap(),
+            probe?.description ?: node.name,
+            modifier = modifier,
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 
@@ -337,12 +356,22 @@ private fun ZoomableStillImageSurface(
     imageSize: Size,
     onZoomChange: (Boolean) -> Unit,
     isActive: Boolean,
+    probe: ImageProbe?,
     content: @Composable (Modifier) -> Unit,
 ) {
     var view by rememberSaveable(stateSaver = ImageViewModes.Saver) { mutableStateOf(ImageViewState()) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
 
-    fun currentTransform(): ImageTransform = ImageViewModes.transform(view, imageSize, viewport.toSize())
+    var available by remember(isActive) { mutableStateOf<Boolean?>(null) }
+    val sourceScale =
+        if (available == true && probe != null && viewport.width > 0 && viewport.height > 0) {
+            maxOf(probe.width.toFloat() / viewport.width, probe.height.toFloat() / viewport.height)
+        } else {
+            null
+        }
+    val maximum = maxOf(ImageViewModes.MAX_SCALE, sourceScale ?: 1f)
+
+    fun currentTransform(): ImageTransform = ImageViewModes.transform(view, imageSize, viewport.toSize(), maximum)
 
     fun updateTransform(
         start: ImageTransform,
@@ -360,6 +389,7 @@ private fun ZoomableStillImageSurface(
                 imageSize,
                 viewportSize,
                 minimumScale = ImageViewModes.minimumScale(imageSize, viewportSize),
+                maximumScale = maximum,
             )
         view = ImageViewModes.custom(updated, imageSize, viewportSize)
         onZoomChange(updated.scale > 1f)
@@ -379,10 +409,17 @@ private fun ZoomableStillImageSurface(
                 onTransform = ::updateTransform,
                 content = content,
             )
+            if (isActive && probe != null) {
+                ImageSourceTiles(node, probe, imageSize, viewport, transform) { ready ->
+                    available = ready
+                    if (!ready) view = ImageViewState()
+                }
+            }
             if (viewport.width > 0 && viewport.height > 0) {
                 ImageZoomControls(
                     transform.scale,
                     minimumScale = ImageViewModes.minimumScale(imageSize, viewport.toSize()),
+                    maximumScale = maximum,
                     onZoom = { zoom ->
                         updateTransform(
                             currentTransform(),
@@ -400,12 +437,19 @@ private fun ZoomableStillImageSurface(
             view,
             imageSize,
             viewport.toSize(),
+            sourceScale = sourceScale,
+            onTransform = { scale, pan ->
+                updateTransform(currentTransform(), scale, Offset(viewport.width / 2f, viewport.height / 2f), pan)
+            },
             onSelect = { mode ->
                 view = ImageViewState(mode)
                 onZoomChange((ImageViewModes.scale(mode, imageSize, viewport.toSize()) ?: 1f) > 1f)
             },
             modifier = Modifier,
         )
+        if (available == false) {
+            AtomicText(stringResource(R.string.image_tiles_failed), AtomicTextRole.BodySecondary)
+        }
     }
 }
 
@@ -491,7 +535,10 @@ private fun ImageZoomControls(
     minimumScale: Float,
     onZoom: (Float) -> Unit,
     modifier: Modifier,
+    maximumScale: Float = ImageViewModes.MAX_SCALE,
 ) {
+    val zoomIn = stringResource(R.string.image_zoom_in)
+    val zoomOut = stringResource(R.string.image_zoom_out)
     Row(
         modifier.padding(AtomicSpacing.s8).background(Atomic.colors.surfaceInset, AtomicShape.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -499,7 +546,7 @@ private fun ImageZoomControls(
         AtomicButton(
             "−",
             onClick = { onZoom(scale - ZOOM_STEP) },
-            modifier = Modifier.semantics { contentDescription = "Zoom out" }.testTag("image_zoom_out"),
+            modifier = Modifier.semantics { contentDescription = zoomOut }.testTag("image_zoom_out"),
             variant = AtomicButtonVariant.Text,
             enabled = scale > minimumScale,
         )
@@ -507,9 +554,9 @@ private fun ImageZoomControls(
         AtomicButton(
             "+",
             onClick = { onZoom(scale + ZOOM_STEP) },
-            modifier = Modifier.semantics { contentDescription = "Zoom in" }.testTag("image_zoom_in"),
+            modifier = Modifier.semantics { contentDescription = zoomIn }.testTag("image_zoom_in"),
             variant = AtomicButtonVariant.Text,
-            enabled = scale < ImageViewModes.MAX_SCALE,
+            enabled = scale < maximumScale,
         )
     }
 }
@@ -519,6 +566,8 @@ private fun ImageViewControls(
     state: ImageViewState,
     image: Size,
     viewport: Size,
+    sourceScale: Float?,
+    onTransform: (Float, Offset) -> Unit,
     onSelect: (ImageViewMode) -> Unit,
     modifier: Modifier,
 ) {
@@ -555,6 +604,23 @@ private fun ImageViewControls(
                 enabled = pixelsAvailable,
                 modifier = Modifier.testTag("image_mode_pixels"),
             )
+            if (sourceScale != null) {
+                AtomicChip(
+                    stringResource(R.string.image_view_source),
+                    state.mode == ImageViewMode.CUSTOM && state.scale == sourceScale,
+                    onSelectedChange = { onTransform(sourceScale, Offset.Zero) },
+                    modifier = Modifier.testTag("image_mode_source"),
+                )
+            }
+            val current = ImageViewModes.transform(state, image, viewport, maxOf(6f, sourceScale ?: 1f))
+            if (current.scale > 1f) {
+                val horizontal = Offset(viewport.width / 3f, 0f)
+                val vertical = Offset(0f, viewport.height / 3f)
+                PanButton(R.string.image_pan_left) { onTransform(current.scale, horizontal) }
+                PanButton(R.string.image_pan_right) { onTransform(current.scale, -horizontal) }
+                PanButton(R.string.image_pan_up) { onTransform(current.scale, vertical) }
+                PanButton(R.string.image_pan_down) { onTransform(current.scale, -vertical) }
+            }
         }
         if ((!widthAvailable || !pixelsAvailable) && viewport.width > 0f && viewport.height > 0f) {
             AtomicText(
@@ -564,6 +630,14 @@ private fun ImageViewControls(
             )
         }
     }
+}
+
+@Composable
+private fun PanButton(
+    @StringRes label: Int,
+    onClick: () -> Unit,
+) {
+    AtomicButton(stringResource(label), onClick = onClick, variant = AtomicButtonVariant.Text)
 }
 
 @Composable

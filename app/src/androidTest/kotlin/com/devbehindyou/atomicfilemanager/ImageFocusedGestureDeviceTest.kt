@@ -14,7 +14,10 @@ import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
@@ -93,6 +96,26 @@ class ImageFocusedGestureDeviceTest {
                 swipe(start = center, end = Offset(width * 0.9f, center.y))
             }
             assertPixel(0.5f, 0.5f, green = false)
+        }
+
+    @Test
+    fun sourcePixelsRevealAnIndividualColumnInASampledLocalImage() =
+        withImage(width = 4096, height = 512, marker = true) {
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("image_mode_source").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("image_mode_source").performScrollTo().performClick()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("image_source_tiles").fetchSemanticsNodes().isNotEmpty()
+            }
+            val pixels = compose.onNodeWithTag(VIEWPORT).captureToImage().toPixelMap()
+            val middle = pixels.width / 2
+            val green =
+                (middle + 12..middle + 20).count { x ->
+                    val pixel = pixels[x, pixels.height / 2]
+                    pixel.green > 0.9f && pixel.red < 0.1f
+                }
+            assertEquals("One device pixel per original column", 1, green)
         }
 
     private fun withImage(
@@ -225,7 +248,8 @@ class ImageFocusedGestureDeviceTest {
         try {
             bitmap.eraseColor(Color.RED)
             if (marker) {
-                for (x in 65..75) for (y in 0 until height) bitmap.setPixel(x, y, Color.GREEN)
+                val columns = if (width == 4096) 2064..2064 else 65..75
+                for (x in columns) for (y in 0 until height) bitmap.setPixel(x, y, Color.GREEN)
             }
             return ByteArrayOutputStream().use { output ->
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))

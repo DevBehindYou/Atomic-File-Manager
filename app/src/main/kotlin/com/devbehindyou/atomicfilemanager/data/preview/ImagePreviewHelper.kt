@@ -20,6 +20,22 @@ import java.io.IOException
 import java.io.InputStream
 import kotlin.coroutines.CoroutineContext
 
+internal data class ImageProbe(
+    val width: Int,
+    val height: Int,
+    val type: String?,
+    val orientation: Int,
+    val description: String?,
+)
+
+/** Reserve space for neighbouring pages, orientation copies and the foreground tile cache. */
+internal fun previewEdge(heapBytes: Long = Runtime.getRuntime().maxMemory()): Int =
+    when {
+        heapBytes < 128L * 1024 * 1024 -> 1024
+        heapBytes < 256L * 1024 * 1024 -> 1536
+        else -> 2048
+    }
+
 class ImagePreviewHelper(
     private val backendSelector: (FileNodeId) -> StorageBackend,
     private val io: CoroutineDispatcher,
@@ -32,6 +48,29 @@ class ImagePreviewHelper(
     suspend fun decodeImage(
         id: FileNodeId,
         maxDimension: Int = 2048,
+    ): FileResult<Bitmap> = decodeAttempt(id, maxDimension) {}
+
+    internal suspend fun decodeViewerImage(
+        id: FileNodeId,
+        onProbe: (ImageProbe) -> Unit,
+    ): FileResult<Bitmap> {
+        val edge = previewEdge()
+        return try {
+            decodeAttempt(id, edge, onProbe)
+        } catch (_: OutOfMemoryError) {
+            currentCoroutineContext().ensureActive()
+            try {
+                decodeAttempt(id, edge / 2, onProbe)
+            } catch (_: OutOfMemoryError) {
+                FileResult.Failure(FileError.OutOfMemory)
+            }
+        }
+    }
+
+    private suspend fun decodeAttempt(
+        id: FileNodeId,
+        maxDimension: Int,
+        onProbe: (ImageProbe) -> Unit,
     ): FileResult<Bitmap> {
         var owned: Bitmap? = null
         return try {
@@ -63,7 +102,13 @@ class ImagePreviewHelper(
                     if (options.outWidth <= 0 || options.outHeight <= 0) {
                         return@withContext FileResult.Failure(FileError.UnsupportedFormat("image"))
                     }
-                    val orientation = readOrientation(backend, id)
+                    if (options.outWidth.toLong() * options.outHeight > MAX_SOURCE_PIXELS) {
+                        return@withContext FileResult.Failure(FileError.FileTooLarge(id.raw, MAX_SOURCE_PIXELS))
+                    }
+                    val (orientation, description) = readMetadata(backend, id)
+                    val probe =
+                        ImageProbe(options.outWidth, options.outHeight, options.outMimeType, orientation, description)
+                    onProbe(probe)
                     currentCoroutineContext().ensureActive()
                     val decodeOptions =
                         BitmapFactory.Options().apply {
@@ -127,39 +172,45 @@ class ImagePreviewHelper(
     }
 
     /** Optional metadata must not break formats accepted by BitmapFactory, including BMP. */
-    private suspend fun readOrientation(
+    private suspend fun readMetadata(
         backend: StorageBackend,
         id: FileNodeId,
-    ): Int {
+    ): Pair<Int, String?> {
+        val fallback = ExifInterface.ORIENTATION_NORMAL to null
         return try {
             when (val input = backend.openInput(id)) {
-                is FileResult.Failure -> ExifInterface.ORIENTATION_NORMAL
+                is FileResult.Failure -> fallback
                 is FileResult.Success -> {
                     val guarded = ImagePreviewInput(input.value.stream(), currentCoroutineContext(), MAX_METADATA_BYTES)
-                    val orientation =
+                    val metadata =
                         try {
                             BufferedInputStream(guarded, STREAM_BUFFER).use {
-                                ExifInterface(
-                                    it,
-                                ).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                                val exif = ExifInterface(it)
+                                val orientation =
+                                    exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                                val description =
+                                    exif.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION)?.trim()
+                                        ?.takeIf { text -> text.isNotBlank() }?.take(512)
+                                orientation to description
                             }
                         } finally {
                             // The library can swallow malformed-input IO errors, including a wrapped cancellation.
                             guarded.rethrowCancellation()
                         }
                     currentCoroutineContext().ensureActive()
-                    if (guarded.limitExceeded) ExifInterface.ORIENTATION_NORMAL else orientation
+                    if (guarded.limitExceeded) fallback else metadata
                 }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            ExifInterface.ORIENTATION_NORMAL
+            fallback
         }
     }
 
     private companion object {
         const val STREAM_BUFFER = 64 * 1024
+        const val MAX_SOURCE_PIXELS = 160_000_000L
         const val MAX_METADATA_BYTES = 8L * 1024 * 1024
     }
 }
